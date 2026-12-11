@@ -1,0 +1,22 @@
+{
+  "agent": "bet-agent",
+  "backend": "calldata",
+  "beheer_nonces": [],
+  "chain_id": 8453,
+  "format": 1,
+  "methodes": [
+    {
+      "hash": "286576f5bbe2eed97b07c1da664752491729ccd3767ff34c4d5cbc5a1d3069bd",
+      "vanaf_run": 1,
+      "vanaf_utc": "2026-12-11T12:11:14Z",
+      "versie": 1
+    }
+  ],
+  "publisher": "0x60627fDD6a796B5ab93158c0c83eA182756962Df",
+  "regels": {
+    "drand": "quicknet",
+    "inzet_per_pick_eur": 10.0,
+    "picks_per_week": 10,
+    "publicatie_na_dagen": 7
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "bet-agent-proof-tlock",
+  "private": true,
+  "type": "module",
+  "description": "Timelock-encryptie (drand quicknet) voor het bewijs van de bet-agent",
+  "dependencies": {
+    "tlock-js": "0.9.0"
+  }
+}
