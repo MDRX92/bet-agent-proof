@@ -92,3 +92,21 @@ export function cumulative(picks) {
   }
   return { pts, maxDrawdown: Math.round(maxDd * 100) / 100, streak: s.length ? { n: streak, won: kind } : null };
 }
+
+/**
+ * Per week, the way someone who stakes all 10 selections on Friday experiences it: the balance at the end of
+ * each settled week. The largest drop is measured from a week-end high to a later week-end low (starting at €0).
+ */
+export function weekly(weeks) {
+  let cum = 0, peak = 0, maxDd = 0, worst = null;
+  for (const w of weeks.filter((w) => !w.sealed)) {
+    const s = summarize(w.picks);
+    if (!s.n) continue;
+    cum = Math.round((cum + s.result) * 100) / 100;
+    peak = Math.max(peak, cum);
+    maxDd = Math.max(maxDd, peak - cum);
+    if (!worst || s.result < worst.result) worst = { week: w.week, result: s.result };
+  }
+  return { maxDrawdown: Math.round(maxDd * 100) / 100, worst };
+}
+

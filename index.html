@@ -73,7 +73,7 @@
 <div class="tip" id="tip" hidden></div>
 
 <script type="module">
-import { loadHistory, summarize, cumulative } from "./data.js";
+import { loadHistory, summarize, cumulative, weekly } from "./data.js";
 import { controleer } from "./controle.js";
 
 const bron = new URLSearchParams(location.search).get("bron") || "./";
@@ -337,7 +337,7 @@ function historyTable(all) {
 // ---------------------------------------------------------------- page
 function renderAll(d) {
   const all = d.weeks.flatMap((w) => w.picks);
-  const s = summarize(all), cum = cumulative(all);
+  const s = summarize(all), cum = cumulative(all), wk = weekly(d.weeks);
   const open = d.weeks.filter((w) => !w.sealed), sealed = d.weeks.filter((w) => w.sealed);
   const tile = (k, v, cls = "") => `<div class="tile"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`;
   $("tiles").innerHTML = [
@@ -350,7 +350,8 @@ function renderAll(d) {
     tile("Result (€10 each)", s.n ? eur(s.result) : "–", s.result > 0 ? "pos" : s.result < 0 ? "neg" : ""),
     tile("Return", pct(s.ret), s.result > 0 ? "pos" : s.result < 0 ? "neg" : ""),
     tile("Average CLV", pct(s.clv), s.clv > 0 ? "pos" : s.clv < 0 ? "neg" : ""),
-    tile("Largest drop", s.n ? eur(-cum.maxDrawdown) : "–"),
+    tile("Worst week", wk.worst ? eur(wk.worst.result) : "–", wk.worst && wk.worst.result < 0 ? "neg" : ""),
+    tile("Largest drop", wk.worst ? eur(-wk.maxDrawdown) : "–"),
   ].join("");
   $("note").innerHTML = (open.length < 10 ? `<p>ℹ️ This is only ${open.length} settled week${open.length === 1 ? "" : "s"}. The figures
       only mean something statistically after about 10 weeks (around 100 selections); until then the result may just as
@@ -365,7 +366,8 @@ function renderAll(d) {
       <dt>Closing odds</dt><dd>The last price of a sharp international market before kick-off, published after the match. Unlike the selections, these are not sealed on the blockchain: you can compare them with any odds archive.</dd>
       <dt>Result (€10 each)</dt><dd>Per selection €10 × (odds − 1) if won and −€10 if lost, added up. A notional amount.</dd>
       <dt>Return</dt><dd>The result divided by the total notional amount.</dd>
-      <dt>Largest drop</dt><dd>The biggest fall of the cumulative result from a high point to a later low point.</dd>
+      <dt>Worst week</dt><dd>The settled week with the lowest result (10 selections × €10).</dd>
+      <dt>Largest drop</dt><dd>The biggest fall of the total result, measured from the end of one week to the end of a later week: what you would have gone through staking all selections every Friday. €0 means the total has never been below an earlier week-end high.</dd>
       <dt>Range from chance alone</dt><dd>If every selection won exactly as often as its odds imply (no edge), 95% of possible results would fall inside the grey band.</dd>
       <dt>Updated</dt><dd>Loaded on ${fmtDate(Date.now(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (Amsterdam time) from the public files that <a href="verify.html">Verify</a> checks.</dd>
     </dl></details>`;
