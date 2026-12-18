@@ -1,0 +1,31 @@
+{
+  "aangemaakt_utc": "2026-12-18T07:24:08Z",
+  "aantal_picks": 10,
+  "agent": "bet-agent",
+  "anchor": {
+    "backend": "calldata",
+    "blok": 71941937,
+    "blok_tijd": 1797578763,
+    "chain_id": 8453,
+    "contract": null,
+    "link": "https://basescan.org/tx/0x87005fec955bc10adedb3890ea4c19eb9e1c7b79511ba65c3587098355eabb2f",
+    "nonce": 1,
+    "publisher": "0x60627fDD6a796B5ab93158c0c83eA182756962Df",
+    "tx": "0x87005fec955bc10adedb3890ea4c19eb9e1c7b79511ba65c3587098355eabb2f"
+  },
+  "ciphertext_sha256": "cada7be80cfa1f9c77379555c826809ce2fe2adc798abef14cd68e394e917d6b",
+  "eerste_aftrap_utc": "2026-12-18T19:45:00+00:00",
+  "format": 1,
+  "inzet_per_pick_eur": 10.0,
+  "key_tlock_sha256": "f4439f40a9be35fe1e45586688a16f9ac66b4a2625f0e9e0bb1b073f29675463",
+  "methode_hash": "286576f5bbe2eed97b07c1da664752491729ccd3767ff34c4d5cbc5a1d3069bd",
+  "methode_versie": 1,
+  "opmerkingen": [],
+  "picks_root": "2efc57079e4c929045dcab7a0a0a11a23143b8c0f7b313bc9466dcc0ad8f02d3",
+  "publicatie_ronde": 35126695,
+  "publicatie_utc": "2026-12-25T07:24:09Z",
+  "publisher": "0x60627fDD6a796B5ab93158c0c83eA182756962Df",
+  "run_nr": 2,
+  "vorige_run_hash": "9dedda1ffe2ef21ba925302df5f07e0cd14e29c2b3ce0615cca86c58c43e5dc9",
+  "week": "2026-12-18"
+}

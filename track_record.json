@@ -1,0 +1,15 @@
+{
+  "agent": "bet-agent",
+  "inzet_eur": 100.0,
+  "per_week": [
+    {
+      "rendement": 0.568,
+      "week": "2026-12-11",
+      "winst_eur": 56.8
+    }
+  ],
+  "picks": 10,
+  "rendement": 0.568,
+  "weken": 1,
+  "winst_eur": 56.8
+}
