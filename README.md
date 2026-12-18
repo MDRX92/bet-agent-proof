@@ -1,13 +1,13 @@
 # Bet-agent: verifieerbaar track record
 
-Elke vrijdag kiest een geautomatiseerde agent **precies 10 voetbalweddenschappen** (beste odd bij een Nederlandse
-vergunninghouder). Deze repo bewijst dat de picks **vóór de aftrap** zijn vastgelegd, dat **alle** picks meetellen
+Elke vrijdag berekent een statistisch model **precies 10 selecties voor voetbalwedstrijden** (beste odd bij een Nederlandse
+vergunninghouder). Deze repo bewijst dat de selecties **vóór de aftrap** zijn vastgelegd, dat **alle** selecties meetellen
 (ook de slechte weken), en welke **methodeversie** ze maakte, zonder dat de methode zelf openbaar is.
 
 ## Controleer het zelf: [mdrx92.github.io/bet-agent-proof](https://mdrx92.github.io/bet-agent-proof/)
 
-Op die pagina controleert je eigen browser alles hieronder: of de picks vóór de wedstrijden zijn verzegeld, of er
-niets is veranderd en of alle weken meetellen. Daarbij een tabel per week met alle picks, winners en losers.
+Op die pagina controleert je eigen browser alles hieronder: of de selecties vóór de wedstrijden zijn verzegeld, of er
+niets is veranderd en of alle weken meetellen. Daarbij een tabel per week met alle selecties, gewonnen en verloren.
 Geen technische kennis nodig.
 
 ## Publisher-adres
@@ -23,14 +23,14 @@ nergens anders voor gebruikt: elke uitgaande transactie is een vastlegging van e
 
 ## Hoe het werkt
 
-1. **Vastleggen (vrijdag, vóór de eerste aftrap).** De 10 picks worden versleuteld (`runs/<nr>_<week>/picks.enc`).
+1. **Vastleggen (vrijdag, vóór de eerste aftrap).** De 10 selecties worden versleuteld (`runs/<nr>_<week>/picks.enc`).
    Een hash van het manifest gaat in een transactie op **Base**, verstuurd door het publisher-adres in
    `publisher.json`. Elke run bevat de hash van de vorige run, dus er kan geen week tussenuit of achteraf bij.
 2. **Automatisch openbaar na 1 week.** De sleutel staat in `key.tlock`, versleuteld met
    [drand timelock](https://drand.love/docs/timelock-encryption/). Na het `publicatie_utc`-tijdstip kan iedereen
    hem openen met de openbare drand-handtekening. De maker kan een slechte week dus niet achterhouden.
 3. **Resultaten.** Zodra alle wedstrijden van een week gespeeld en afgerekend zijn (meestal de vrijdag erna), staat in
-   `results/<week>.json` de sleutel, per pick de uitslag en de winst bij **€ 10 inzet per pick**. `track_record.json` telt alles op. De uitslagen kun je zelf naslaan bij elke openbare bron.
+   `results/<week>.json` de sleutel, per selectie de uitslag en de winst bij **een fictief bedrag van € 10 per selectie**. `track_record.json` telt alles op. De uitslagen kun je zelf naslaan bij elke openbare bron.
 
 ## Zelf controleren
 
@@ -42,15 +42,15 @@ python verify.py ..         # of: python verify.py .. --rpc <eigen Base-RPC>
 ```
 
 De verifier controleert de hashketen, de transacties op Base (afzender, inhoud, tijdstip), dat het publisher-adres
-niets anders heeft verstuurd, dat elke pick ná het vastleggen begon, of de winst per pick klopt en of
+niets anders heeft verstuurd, dat elke selectie ná het vastleggen begon, of de winst per selectie klopt en of
 gewonnen/verloren past bij de uitslag.
 
 ## Wat dit wel en niet bewijst
 
-- ✅ De picks bestonden in deze vorm vóór de wedstrijd en zijn achteraf niet aangepast.
-- ✅ Er zijn geen weken of picks weggelaten, en de publisher heeft geen extra versies vastgelegd.
+- ✅ De selecties bestonden in deze vorm vóór de wedstrijd en zijn achteraf niet aangepast.
+- ✅ Er zijn geen weken of selecties weggelaten, en de publisher heeft geen extra versies vastgelegd.
 - ✅ Wanneer de methode veranderde (een nieuwe `methode_hash` in `publisher.json`).
 - ❌ Hoe de methode werkt (bewust privé), en dat er geen tweede, ongepubliceerde agent met een ander adres draait.
 - ❌ Dat de genoemde odd op dat moment bij de bookmaker beschikbaar was. Die odd staat wel vóór de aftrap vast.
 
-Geen advies: dit is een papieren track record. Wedden brengt risico's mee; speel bewust (18+).
+Geen advies en geen voorspelling: dit is een papieren track record; resultaten uit het verleden zeggen niets over de toekomst. Wedden brengt risico's mee; speel bewust (18+).

@@ -198,6 +198,7 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
       ? (i === 0 ? "Eerste week in de reeks" : `Sluit aan op de week van ${new Date(out.runs[i - 1].week + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "long" })}: er zit niets tussen`)
       : "De reeks klopt niet: er is een week weggelaten, dubbel of achteraf aangepast");
     prevHash = rh;
+    run.vingerafdruk = rh;
     if (methods[Number(man.methode_versie)] !== man.methode_hash) add("methode", false, "Onbekende methodeversie");
 
     // 2. bestanden horen bij het manifest
@@ -256,15 +257,15 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
     const root = hex(await merkleRoot(await Promise.all(items.map(leaf))));
     const rootOk = root === man.picks_root && items.length === Number(man.aantal_picks) &&
                    Number(payload.run_nr) === Number(man.run_nr) && payload.week === man.week;
-    add("ongewijzigd", rootOk, rootOk ? `Alle ${items.length} picks zijn precies zoals vastgelegd`
-                                      : "De picks wijken af van wat is vastgelegd");
+    add("ongewijzigd", rootOk, rootOk ? `Alle ${items.length} selecties zijn precies zoals vastgelegd`
+                                      : "De selecties wijken af van wat is vastgelegd");
     if (!rootOk) continue;
 
     const eerste = Math.min(...items.map((p) => ts(p.aftrap_utc)));
     const teLaat = items.filter((p) => ts(p.aftrap_utc) <= tijd);
     add("op_tijd", teLaat.length === 0, teLaat.length === 0
       ? `Vastgelegd ${uren(eerste - tijd)} vóór de eerste wedstrijd`
-      : `${teLaat.length} pick(s) vastgelegd ná de aftrap: die tellen niet mee`);
+      : `${teLaat.length} selectie(s) vastgelegd ná de aftrap: die tellen niet mee`);
 
     const rows = Object.fromEntries(res.picks.map((x) => [x.pick_id, x]));
     let winstOk = true, uitslagStrijdig = 0, w = { picks: 0, gewonnen: 0, verloren: 0, inzet: 0, winst: 0 };
@@ -290,8 +291,8 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
     });
     add("uitslag", uitslagStrijdig === 0, uitslagStrijdig === 0
       ? "Gewonnen/verloren past bij de uitslag van elke wedstrijd"
-      : `Bij ${uitslagStrijdig} pick(s) past gewonnen/verloren niet bij de uitslag`);
-    add("winst", winstOk, winstOk ? "Winst per pick klopt met odd en inzet" : "Winst of odd in de resultaten klopt niet");
+      : `Bij ${uitslagStrijdig} selectie(s) past gewonnen/verloren niet bij de uitslag`);
+    add("winst", winstOk, winstOk ? "Het resultaat per selectie klopt met de odd" : "Winst of odd in de resultaten klopt niet");
     run.results = w;
     for (const k of Object.keys(w)) out.totaal[k] += w[k];
   }

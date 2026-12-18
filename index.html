@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bet-agent – controleerbaar track record</title>
-<meta name="description" content="Elke week 10 voetbalpicks, verzegeld vóór de wedstrijden. Controleer zelf dat niets achteraf is aangepast.">
+<meta name="description" content="Elke week 10 modelselecties voor voetbalwedstrijden, verzegeld vóór de wedstrijden. Controleer zelf dat niets achteraf is aangepast.">
 <style>
   :root {
     --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e4e2da;
@@ -70,27 +70,33 @@
     tbody td:nth-child(3)::before { content: "odd "; color: var(--muted); font-size: 13px; }
     tbody td:nth-child(4) { text-align: left; }
   }
+  .vinger code, .note code { white-space: nowrap; word-break: normal; }
+  .vinger { margin: 0 18px 14px; padding: 10px 14px; border-radius: 10px; background: #f3f2ec; font-size: 14px; }
+  .note { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
+  .note p { margin: 4px 0; }
+  dl.def { margin: 8px 0 0; font-size: 14px; } dl.def dt { font-weight: 600; margin-top: 8px; } dl.def dd { margin: 0; color: var(--muted); }
   details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); }
 </style>
 </head>
 <body>
 <main>
   <h1>Bet-agent: controleerbaar track record</h1>
-  <p class="lead">Elke vrijdag kiest een computerprogramma 10 voetbalweddenschappen. Die worden verzegeld
-    vóórdat de wedstrijden beginnen. Op deze pagina controleert je eigen browser dat er achteraf niets is
-    veranderd en dat álle weken meetellen, ook de slechte.</p>
+  <p class="lead">Elke vrijdag berekent een statistisch model 10 selecties voor voetbalwedstrijden. Die worden
+    verzegeld vóórdat de wedstrijden beginnen. Op deze pagina rekent je eigen browser na dat er achteraf niets
+    is veranderd en dat álle weken meetellen, ook de slechte.</p>
 
   <div id="banner" class="banner wait"><span>⏳</span><div>Bezig met controleren…<small>Je browser haalt de
     bestanden en de blockchain-gegevens op en rekent alles zelf na.</small></div></div>
   <div class="tiles" id="tiles"></div>
+  <div class="note" id="note"></div>
 
   <h2>Hoe werkt het?</h2>
   <div class="steps">
-    <div class="step"><b>1. Verzegelen vóór de wedstrijden</b><p>Op vrijdag worden de 10 picks versleuteld.
+    <div class="step"><b>1. Verzegelen vóór de wedstrijden</b><p>Op vrijdag worden de 10 selecties versleuteld.
       Een vingerafdruk ervan gaat op de blockchain: een openbaar register waarin niemand iets kan wijzigen of
       terugdateren. Vergelijk het met een verzegelde envelop met een datumstempel.</p></div>
     <div class="step"><b>2. Na een week gaat de envelop open</b><p>De sleutel wordt na een week automatisch
-      openbaar. Daarna kan iedereen de picks lezen en zien dat ze precies passen bij de vingerafdruk van vóór
+      openbaar. Daarna kan iedereen de selecties lezen en zien dat ze precies passen bij de vingerafdruk van vóór
       de wedstrijden.</p></div>
     <div class="step"><b>3. Alles telt mee</b><p>Elke week verwijst naar de vorige, en alle zegels komen van één
       vast adres. Een slechte week weglaten of achteraf een extra versie maken valt dus meteen op.</p></div>
@@ -99,12 +105,13 @@
   <h2>Per week</h2>
   <div id="weeks"></div>
 
-  <h2>Zelf nagaan, zonder deze pagina</h2>
+  <h2>Zelf nagaan</h2>
   <div class="zelf" id="zelf"></div>
 
   <footer>
-    Papieren track record: elke pick telt met een inzet van € 10. Dit is geen advies en geen aanbod. Wedden
-    brengt risico's mee; alleen voor 18+. Speel bewust.
+    Papieren track record: elke selectie telt met een fictief bedrag van € 10. Dit is geen advies, geen aanbod
+    en geen voorspelling: resultaten uit het verleden zeggen niets over de toekomst. Wedden brengt risico's mee;
+    alleen voor 18+. Speel bewust.
     <details><summary>Wat deze controle niet bewijst</summary>
       <p>Hoe de methode werkt (die blijft bewust privé), dat er geen tweede programma op een ander adres draait,
         en dat de genoemde odd op dat moment echt bij de bookmaker beschikbaar was. De uitslagen zelf komen niet
@@ -124,6 +131,7 @@ const tz = { timeZone: "Europe/Amsterdam" };
 const datum = (t, opt) => new Date(t).toLocaleString("nl-NL", { ...tz, ...opt });
 const dag = (t) => datum(t, { weekday: "short", day: "numeric", month: "short" });
 const tijdstip = (t) => datum(t, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const utc = (t) => new Date(t).toLocaleString("nl-NL", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }) + " UTC";
 const eur = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + "€ " + Math.abs(x).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
 const icon = (ok) => (ok === true ? "✅" : ok === false ? "❌" : "⚠️");
@@ -151,10 +159,14 @@ function renderWeek(r, explorer) {
     : `<span class="res">🔒 Verzegeld</span>`;
   const checks = r.checks.map((c) => `<li><span class="ic">${icon(c.ok)}</span><span>${esc(c.tekst)}</span></li>`).join("");
   const zegel = r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">bekijk het zegel op de blockchain ↗</a>` : "";
-  const meta = `<div class="meta">Verzegeld op ${tijdstip(r.vastgelegd)}${zegel ? " · " + zegel : ""} · methodeversie ${r.methode_versie}</div>`;
+  const meta = `<div class="meta">Verzegeld op ${tijdstip(r.vastgelegd)} (${utc(r.vastgelegd)} op Basescan)${zegel ? " · " + zegel : ""} · methodeversie ${r.methode_versie}</div>`;
+  const vinger = r.vingerafdruk && r.link ? `<div class="vinger"><b>Zelf vergelijken:</b> open
+    <a href="${esc(r.link)}" target="_blank" rel="noopener">dit zegel op Basescan ↗</a>, klik op <i>Click to show more</i>
+    en kijk bij <i>Input Data</i>. De code eindigt op <code>${esc(r.vingerafdruk.slice(-8))}</code>: de vingerafdruk van
+    de bestanden van deze week.</div>` : "";
   let body = "";
   if (r.verzegeld) {
-    body = `<div class="sealed">De 10 picks van deze week zijn al vastgelegd, maar nog versleuteld. De envelop gaat
+    body = `<div class="sealed">De 10 selecties van deze week zijn al vastgelegd, maar nog versleuteld. De envelop gaat
       automatisch open op <b>${tijdstip(Date.parse(r.publicatie_utc))}</b>, of eerder zodra alle wedstrijden zijn
       gespeeld en afgerekend.</div>`;
   } else if (r.picks) {
@@ -169,10 +181,10 @@ function renderWeek(r, explorer) {
         <td>${st}</td>
         <td class="num ${p.winst > 0 ? "pos" : p.winst < 0 ? "neg" : ""}">${p.telt ? eur(p.winst) : "telt niet"}</td></tr>`;
     }).join("");
-    body = `<div class="tablewrap"><table><thead><tr><th>Wedstrijd</th><th>Pick</th><th class="num">Odd</th>
-      <th class="num">Uitslag</th><th></th><th class="num">€ 10 inzet</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    body = `<div class="tablewrap"><table><thead><tr><th>Wedstrijd</th><th>Selectie</th><th class="num">Odd</th>
+      <th class="num">Uitslag</th><th></th><th class="num">Resultaat (€ 10)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  return `<section class="week"><header><h3>${weekTitel}</h3>${kop}</header><ul class="checks">${checks}</ul>${meta}${body}</section>`;
+  return `<section class="week"><header><h3>${weekTitel}</h3>${kop}</header><ul class="checks">${checks}</ul>${meta}${vinger}${body}</section>`;
 }
 
 function render(o) {
@@ -191,12 +203,30 @@ function render(o) {
 
   $("tiles").innerHTML = [
     ["Weken vastgelegd", `${o.runs.length}`],
-    ["Afgerekende picks", `${t.picks}`],
+    ["Afgerekende selecties", `${t.picks}`],
     ["Gewonnen / verloren", `${t.gewonnen} / ${t.verloren}`],
-    ["Resultaat bij € 10 per pick", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${eur(t.winst)}</span>` : "–"],
+    ["Resultaat (€ 10 per selectie)", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${eur(t.winst)}</span>` : "–"],
     ["Rendement", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${pct(t.winst / t.inzet)}</span>` : "–"],
   ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("") +
   (verzegeld ? `<div class="tile"><div class="k">Nog verzegeld</div><div class="v">${verzegeld} week</div></div>` : "");
+
+  const laatste = o.runs[o.runs.length - 1];
+  const volgende = laatste ? Date.parse(laatste.week + "T12:00:00Z") + 7 * 864e5 : null;
+  const telaat = volgende && Date.now() > volgende + 12 * 36e5;
+  const weken = o.runs.filter((r) => r.results).length;
+  const nu = new Date();
+  $("note").innerHTML = (volgende ? `<p>${telaat ? "⚠️ Het zegel van" : "📅 Volgende zegel verwacht:"} <b>${datum(volgende, { weekday: "long", day: "numeric", month: "long" })}</b>,
+      ${telaat ? "is nog niet gevonden. Een ontbrekende week blijft hier zichtbaar." : "in de ochtend, vóór de eerste wedstrijd."}</p>` : "") +
+    (weken < 10 ? `<p>ℹ️ Dit zijn nog maar ${weken} afgerekende ${weken === 1 ? "week" : "weken"}. Pas na ongeveer 10 weken
+      (± 100 selecties) zeggen deze cijfers statistisch iets; tot die tijd kan het resultaat net zo goed toeval zijn.</p>` : "") +
+    `<details><summary>Wat betekenen deze cijfers?</summary><dl class="def">
+      <dt>Weken vastgelegd</dt><dd>Aantal wekelijkse zegels op de blockchain Base. Bron: de blockchain en de bestanden in de openbare repo.</dd>
+      <dt>Afgerekende selecties</dt><dd>Selecties waarvan de wedstrijd is gespeeld en de uitslag bekend is. Bron uitslagen: football-data.co.uk en OddsPapi; zelf na te slaan met 🔍.</dd>
+      <dt>Resultaat (€ 10 per selectie)</dt><dd>Per selectie € 10 × (odd − 1) bij gewonnen en − € 10 bij verloren, opgeteld. Een fictief bedrag, alleen om weken te kunnen vergelijken.</dd>
+      <dt>Rendement</dt><dd>Het resultaat gedeeld door het totale fictieve bedrag (€ 10 × aantal afgerekende selecties).</dd>
+      <dt>Odd</dt><dd>De beste odd bij een Nederlandse vergunninghouder op het moment van verzegelen. Dat die odd toen echt beschikbaar was, kan de blockchain niet bewijzen.</dd>
+      <dt>Bijgewerkt</dt><dd>Deze controle is uitgevoerd op ${datum(nu, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}.</dd>
+    </dl></details>`;
 
   const gaten = o.gaten.map((g) => `<div class="banner bad" style="margin-top:12px"><span>❌</span><div>Geen zegel tussen ${esc(g.van)} en ${esc(g.tot)} (${g.weken} week/weken).</div></div>`).join("");
   $("weeks").innerHTML = gaten + [...o.runs].reverse().map((r) => renderWeek(r, o.explorer)).join("");
@@ -205,17 +235,23 @@ function render(o) {
   const telling = o.chain.ok === true ? `Je browser telde zojuist <b>${o.chain.aantal}</b> verstuurde transacties: precies één per week.`
     : o.chain.ok === false ? `❌ Je browser telde ${o.chain.aantal} verstuurde transacties, terwijl er ${o.chain.verwacht} weken zijn.`
     : "";
-  $("zelf").innerHTML = `Je hoeft deze pagina niet te vertrouwen. Dit kun je zonder technische kennis zelf bekijken:
+  $("zelf").innerHTML = `<b>Wat je zelf kunt zien, zonder deze pagina</b>
     <ol>
       <li>Open het vaste adres op <a href="${adresLink}" target="_blank" rel="noopener">Basescan ↗</a>, een
-        onafhankelijke website die de blockchain toont. Elke uitgaande transactie (“to: SELF”) is het zegel van één
-        week, met een datum en tijd die niemand kan aanpassen. ${telling}</li>
-      <li>Vergelijk die tijden met de aftrap van de wedstrijden in de tabellen hierboven.</li>
-      <li>Zoek een paar uitslagen op met de 🔍 bij elke wedstrijd.</li>
+        onafhankelijke website die de blockchain toont. Elke uitgaande transactie (“SELF”) is het zegel van één week,
+        met een tijdstip dat niemand kan aanpassen. Basescan toont die tijd in UTC: in Nederland is het in de winter
+        1 uur en in de zomer 2 uur later. ${telling}</li>
+      <li>Open een zegel en vergelijk de laatste 8 tekens bij <i>Input Data</i> met de vingerafdruk bij die week hierboven.</li>
+      <li>Vergelijk het tijdstip van het zegel met de aftrap van de wedstrijden, en zoek een paar uitslagen op met de 🔍.</li>
     </ol>
-    <p style="margin:12px 0 0">Technisch onderlegd? Alle bestanden en de controlecode staan in
-      <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://", "")}</a>; met
-      <code>python verifier/verify.py .</code> doe je dezelfde controle op je eigen computer.
+    <b>Wat je niet met het blote oog kunt zien</b>
+    <p style="margin:6px 0 0">Dat die vingerafdruk hoort bij precies déze selecties. Dat is wiskunde (hashes), die deze pagina
+      voor je uitrekent. De code van de pagina is openbaar, en wie de pagina niet vertrouwt, kan dezelfde berekening
+      laten doen door iemand met technische kennis: alle bestanden en de controlecode staan in
+      <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://", "")}</a>, en
+      <code>python verifier/verify.py .</code> doet de controle op een eigen computer.</p>
+    <p style="margin:10px 0 0">Het overtuigendst is <b>meekijken</b>: elke vrijdag verschijnt hier een nieuw zegel, en
+      een week later de inhoud. Nieuwe zegels kun je volgen via <a href="${REPO}/commits/main.atom" target="_blank" rel="noopener">RSS ↗</a>.
       Adres van de maker: <code>${esc(o.publisher)}</code></p>`;
 }
 
