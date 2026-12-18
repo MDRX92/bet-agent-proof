@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bet-agent – controleerbaar track record</title>
+<meta name="description" content="Elke week 10 voetbalpicks, verzegeld vóór de wedstrijden. Controleer zelf dat niets achteraf is aangepast.">
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e4e2da;
+    --ok: #1f7a4d; --ok-bg: #e6f3ec; --bad: #b42318; --bad-bg: #fbeae8; --warn: #9a6700; --warn-bg: #fdf3d8;
+    --accent: #2f4ea1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 40px 0 12px; }
+  .lead { color: var(--muted); margin: 0 0 24px; max-width: 640px; }
+  a { color: var(--accent); }
+  .banner { border-radius: 12px; padding: 16px 18px; font-weight: 600; display: flex; gap: 12px; align-items: flex-start; }
+  .banner small { display: block; font-weight: 400; color: inherit; opacity: .85; margin-top: 2px; }
+  .banner.wait { background: var(--card); border: 1px solid var(--line); }
+  .banner.ok { background: var(--ok-bg); color: var(--ok); }
+  .banner.bad { background: var(--bad-bg); color: var(--bad); }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 0; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .tile .k { color: var(--muted); font-size: 13px; }
+  .tile .v { font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .pos { color: var(--ok); } .neg { color: var(--bad); }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .step b { display: block; margin-bottom: 4px; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+  .week { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 16px 0; overflow: hidden; }
+  .week header { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap;
+                 justify-content: space-between; gap: 8px; align-items: baseline; }
+  .week header h3 { margin: 0; font-size: 18px; }
+  .week header .res { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .checks { list-style: none; margin: 0; padding: 12px 18px; display: grid; gap: 4px; font-size: 15px; }
+  .checks li { display: flex; gap: 8px; }
+  .checks .ic { width: 1.3em; flex: none; }
+  .meta { padding: 0 18px 12px; font-size: 14px; color: var(--muted); }
+  .sealed { margin: 0 18px 16px; padding: 12px 14px; border-radius: 10px; background: #eef1f8; color: #2b3a67; font-size: 15px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: #fbfaf7; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td .sub { display: block; color: var(--muted); font-size: 13px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .tag.w { background: var(--ok-bg); color: var(--ok); } .tag.l { background: var(--bad-bg); color: var(--bad); }
+  .tag.o { background: #eceae3; color: var(--muted); }
+  tr.strijdig td { background: var(--bad-bg); }
+  .zelf { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .zelf ol { margin: 8px 0 0; padding-left: 20px; } .zelf li { margin: 6px 0; }
+  code { font-size: 13px; background: #efede6; padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+  @media (max-width: 640px) {
+    h1 { font-size: 24px; }
+    thead { display: none; }
+    table, tbody { display: block; }
+    tbody tr { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; padding: 10px 14px;
+               border-top: 1px solid var(--line); }
+    tbody td { border: 0; padding: 0; }
+    tbody td:nth-child(1) { grid-column: 1 / -1; font-weight: 600; }
+    tbody td:nth-child(2) { grid-column: 1 / 3; }
+    tbody td:nth-child(3)::before { content: "odd "; color: var(--muted); font-size: 13px; }
+    tbody td:nth-child(4) { text-align: left; }
+  }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bet-agent: controleerbaar track record</h1>
+  <p class="lead">Elke vrijdag kiest een computerprogramma 10 voetbalweddenschappen. Die worden verzegeld
+    vóórdat de wedstrijden beginnen. Op deze pagina controleert je eigen browser dat er achteraf niets is
+    veranderd en dat álle weken meetellen, ook de slechte.</p>
+
+  <div id="banner" class="banner wait"><span>⏳</span><div>Bezig met controleren…<small>Je browser haalt de
+    bestanden en de blockchain-gegevens op en rekent alles zelf na.</small></div></div>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Hoe werkt het?</h2>
+  <div class="steps">
+    <div class="step"><b>1. Verzegelen vóór de wedstrijden</b><p>Op vrijdag worden de 10 picks versleuteld.
+      Een vingerafdruk ervan gaat op de blockchain: een openbaar register waarin niemand iets kan wijzigen of
+      terugdateren. Vergelijk het met een verzegelde envelop met een datumstempel.</p></div>
+    <div class="step"><b>2. Na een week gaat de envelop open</b><p>De sleutel wordt na een week automatisch
+      openbaar. Daarna kan iedereen de picks lezen en zien dat ze precies passen bij de vingerafdruk van vóór
+      de wedstrijden.</p></div>
+    <div class="step"><b>3. Alles telt mee</b><p>Elke week verwijst naar de vorige, en alle zegels komen van één
+      vast adres. Een slechte week weglaten of achteraf een extra versie maken valt dus meteen op.</p></div>
+  </div>
+
+  <h2>Per week</h2>
+  <div id="weeks"></div>
+
+  <h2>Zelf nagaan, zonder deze pagina</h2>
+  <div class="zelf" id="zelf"></div>
+
+  <footer>
+    Papieren track record: elke pick telt met een inzet van € 10. Dit is geen advies en geen aanbod. Wedden
+    brengt risico's mee; alleen voor 18+. Speel bewust.
+    <details><summary>Wat deze controle niet bewijst</summary>
+      <p>Hoe de methode werkt (die blijft bewust privé), dat er geen tweede programma op een ander adres draait,
+        en dat de genoemde odd op dat moment echt bij de bookmaker beschikbaar was. De uitslagen zelf komen niet
+        van de blockchain: controleer ze met de link 🔍 bij elke wedstrijd.</p>
+    </details>
+  </footer>
+</main>
+
+<script type="module">
+import { controleer } from "./controle.js";
+
+const REPO = "https://github.com/MDRX92/bet-agent-proof";
+const bron = new URLSearchParams(location.search).get("bron") || "./";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tz = { timeZone: "Europe/Amsterdam" };
+const datum = (t, opt) => new Date(t).toLocaleString("nl-NL", { ...tz, ...opt });
+const dag = (t) => datum(t, { weekday: "short", day: "numeric", month: "short" });
+const tijdstip = (t) => datum(t, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const eur = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + "€ " + Math.abs(x).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
+const icon = (ok) => (ok === true ? "✅" : ok === false ? "❌" : "⚠️");
+
+function pickTekst(p) {
+  const s = String(p.selectie).toLowerCase();
+  if (p.markt === "h2h") return s === "home" ? `${p.thuis} wint` : s === "away" ? `${p.uit} wint` : "Gelijkspel";
+  if (p.markt === "totals") {
+    const l = Number(p.lijn).toLocaleString("nl-NL");
+    return s === "over" ? `Meer dan ${l} goals` : `Minder dan ${l} goals`;
+  }
+  return `${p.markt}: ${p.selectie}`;
+}
+
+function zoekLink(p) {
+  const q = `${p.thuis} ${p.uit} uitslag ${datum(Date.parse(p.aftrap_utc), { day: "numeric", month: "long", year: "numeric" })}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+}
+
+function renderWeek(r, explorer) {
+  const weekTitel = `Week van ${datum(Date.parse(r.week + "T12:00:00Z"), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
+  const res = r.results;
+  const kop = res
+    ? `<span class="res ${res.winst >= 0 ? "pos" : "neg"}">${res.gewonnen} gewonnen · ${res.verloren} verloren · ${eur(res.winst)} (${pct(res.winst / res.inzet)})</span>`
+    : `<span class="res">🔒 Verzegeld</span>`;
+  const checks = r.checks.map((c) => `<li><span class="ic">${icon(c.ok)}</span><span>${esc(c.tekst)}</span></li>`).join("");
+  const zegel = r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">bekijk het zegel op de blockchain ↗</a>` : "";
+  const meta = `<div class="meta">Verzegeld op ${tijdstip(r.vastgelegd)}${zegel ? " · " + zegel : ""} · methodeversie ${r.methode_versie}</div>`;
+  let body = "";
+  if (r.verzegeld) {
+    body = `<div class="sealed">De 10 picks van deze week zijn al vastgelegd, maar nog versleuteld. De envelop gaat
+      automatisch open op <b>${tijdstip(Date.parse(r.publicatie_utc))}</b>, of eerder zodra alle wedstrijden zijn
+      gespeeld en afgerekend.</div>`;
+  } else if (r.picks) {
+    const rows = r.picks.map((p) => {
+      const st = p.status === "gewonnen" ? `<span class="tag w">gewonnen</span>` : p.status === "verloren"
+        ? `<span class="tag l">verloren</span>` : `<span class="tag o">${esc(p.status)}</span>`;
+      return `<tr class="${p.strijdig ? "strijdig" : ""}">
+        <td>${esc(p.thuis)} – ${esc(p.uit)}<span class="sub">${esc(p.competitie_naam)} · ${dag(Date.parse(p.aftrap_utc))} ${datum(Date.parse(p.aftrap_utc), { hour: "2-digit", minute: "2-digit" })}</span></td>
+        <td>${esc(pickTekst(p))}<span class="sub">${esc(p.bookmaker)}</span></td>
+        <td class="num">${p.odd.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}</td>
+        <td class="num">${esc(p.uitslag ?? "–")} <a href="${zoekLink(p)}" target="_blank" rel="noopener" title="Uitslag zelf opzoeken">🔍</a></td>
+        <td>${st}</td>
+        <td class="num ${p.winst > 0 ? "pos" : p.winst < 0 ? "neg" : ""}">${p.telt ? eur(p.winst) : "telt niet"}</td></tr>`;
+    }).join("");
+    body = `<div class="tablewrap"><table><thead><tr><th>Wedstrijd</th><th>Pick</th><th class="num">Odd</th>
+      <th class="num">Uitslag</th><th></th><th class="num">€ 10 inzet</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  return `<section class="week"><header><h3>${weekTitel}</h3>${kop}</header><ul class="checks">${checks}</ul>${meta}${body}</section>`;
+}
+
+function render(o) {
+  const t = o.totaal;
+  const verzegeld = o.runs.filter((r) => r.verzegeld).length;
+  const onbereikbaar = o.chain.bereikbaar === false;
+  let cls = "ok", tekst = "Alles klopt", sub = `Zojuist gecontroleerd in je eigen browser: ${o.runs.length} weken, geen enkele week overgeslagen of aangepast.`;
+  if (!o.ok) { cls = "bad"; tekst = "Er klopt iets niet"; sub = "Zie de ❌ bij de weken hieronder."; }
+  else if (onbereikbaar) {
+    cls = "warn"; tekst = "Bestanden kloppen, blockchain niet gecontroleerd";
+    sub = "Je browser kon de blockchain niet bereiken (bijv. door een adblocker of netwerkfilter). Probeer het opnieuw, of bekijk de zegels zelf via de links.";
+  }
+  $("banner").className = "banner " + cls;
+  $("banner").innerHTML = `<span>${cls === "ok" ? "✅" : cls === "bad" ? "❌" : "⚠️"}</span><div>${tekst}<small>${esc(sub)}</small></div>`;
+  if (o.chain.ok === true) sub += "";
+
+  $("tiles").innerHTML = [
+    ["Weken vastgelegd", `${o.runs.length}`],
+    ["Afgerekende picks", `${t.picks}`],
+    ["Gewonnen / verloren", `${t.gewonnen} / ${t.verloren}`],
+    ["Resultaat bij € 10 per pick", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${eur(t.winst)}</span>` : "–"],
+    ["Rendement", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${pct(t.winst / t.inzet)}</span>` : "–"],
+  ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("") +
+  (verzegeld ? `<div class="tile"><div class="k">Nog verzegeld</div><div class="v">${verzegeld} week</div></div>` : "");
+
+  const gaten = o.gaten.map((g) => `<div class="banner bad" style="margin-top:12px"><span>❌</span><div>Geen zegel tussen ${esc(g.van)} en ${esc(g.tot)} (${g.weken} week/weken).</div></div>`).join("");
+  $("weeks").innerHTML = gaten + [...o.runs].reverse().map((r) => renderWeek(r, o.explorer)).join("");
+
+  const adresLink = `${o.explorer}/address/${o.publisher}`;
+  const telling = o.chain.ok === true ? `Je browser telde zojuist <b>${o.chain.aantal}</b> verstuurde transacties: precies één per week.`
+    : o.chain.ok === false ? `❌ Je browser telde ${o.chain.aantal} verstuurde transacties, terwijl er ${o.chain.verwacht} weken zijn.`
+    : "";
+  $("zelf").innerHTML = `Je hoeft deze pagina niet te vertrouwen. Dit kun je zonder technische kennis zelf bekijken:
+    <ol>
+      <li>Open het vaste adres op <a href="${adresLink}" target="_blank" rel="noopener">Basescan ↗</a>, een
+        onafhankelijke website die de blockchain toont. Elke uitgaande transactie (“to: SELF”) is het zegel van één
+        week, met een datum en tijd die niemand kan aanpassen. ${telling}</li>
+      <li>Vergelijk die tijden met de aftrap van de wedstrijden in de tabellen hierboven.</li>
+      <li>Zoek een paar uitslagen op met de 🔍 bij elke wedstrijd.</li>
+    </ol>
+    <p style="margin:12px 0 0">Technisch onderlegd? Alle bestanden en de controlecode staan in
+      <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://", "")}</a>; met
+      <code>python verifier/verify.py .</code> doe je dezelfde controle op je eigen computer.
+      Adres van de maker: <code>${esc(o.publisher)}</code></p>`;
+}
+
+controleer(bron).then(render).catch((e) => {
+  $("banner").className = "banner bad";
+  $("banner").innerHTML = `<span>❌</span><div>Controle kon niet worden uitgevoerd<small>${esc(e.message)}</small></div>`;
+});
+</script>
+</body>
+</html>

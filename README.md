@@ -4,6 +4,12 @@ Elke vrijdag kiest een geautomatiseerde agent **precies 10 voetbalweddenschappen
 vergunninghouder). Deze repo bewijst dat de picks **vóór de aftrap** zijn vastgelegd, dat **alle** picks meetellen
 (ook de slechte weken), en welke **methodeversie** ze maakte, zonder dat de methode zelf openbaar is.
 
+## Controleer het zelf: [mdrx92.github.io/bet-agent-proof](https://mdrx92.github.io/bet-agent-proof/)
+
+Op die pagina controleert je eigen browser alles hieronder: of de picks vóór de wedstrijden zijn verzegeld, of er
+niets is veranderd en of alle weken meetellen. Daarbij een tabel per week met alle picks, winners en losers.
+Geen technische kennis nodig.
+
 ## Publisher-adres
 
 Alle vastleggingen komen van dit ene adres op **Base** (chain-id 8453):
@@ -36,7 +42,8 @@ python verify.py ..         # of: python verify.py .. --rpc <eigen Base-RPC>
 ```
 
 De verifier controleert de hashketen, de transacties op Base (afzender, inhoud, tijdstip), dat het publisher-adres
-niets anders heeft verstuurd, dat elke pick ná het vastleggen begon, en of de winst per pick klopt.
+niets anders heeft verstuurd, dat elke pick ná het vastleggen begon, of de winst per pick klopt en of
+gewonnen/verloren past bij de uitslag.
 
 ## Wat dit wel en niet bewijst
 

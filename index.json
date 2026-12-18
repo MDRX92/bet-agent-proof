@@ -1,0 +1,17 @@
+{
+  "agent": "bet-agent",
+  "runs": [
+    {
+      "map": "runs/0001_2026-12-11",
+      "resultaten": true,
+      "run_nr": 1,
+      "week": "2026-12-11"
+    },
+    {
+      "map": "runs/0002_2026-12-18",
+      "resultaten": false,
+      "run_nr": 2,
+      "week": "2026-12-18"
+    }
+  ]
+}

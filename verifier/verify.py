@@ -37,6 +37,24 @@ def _ts(iso: str) -> int:
     return int(datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp())
 
 
+def status_uit_uitslag(p: dict, uitslag) -> str | None:
+    """Gewonnen of verloren, afgeleid uit de uitslag ("2-1") en de pick; None als dat niet kan."""
+    import re
+    m = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", str(uitslag or ""))
+    if not m:
+        return None
+    h, a = int(m[1]), int(m[2])
+    sel = str(p.get("selectie", "")).lower()
+    won = None
+    if p.get("markt") == "h2h":
+        won = {"home": h > a, "away": a > h, "draw": h == a}.get(sel)
+    elif p.get("markt") == "totals" and p.get("lijn") is not None:
+        if h + a == float(p["lijn"]):
+            return None
+        won = {"over": h + a > float(p["lijn"]), "under": h + a < float(p["lijn"])}.get(sel)
+    return None if won is None else ("gewonnen" if won else "verloren")
+
+
 def verify(base: Path, offline: bool = False, rpc: str | None = None, now: int | None = None) -> dict:
     now = now or int(datetime.now(timezone.utc).timestamp())
     pub = json.loads((base / "publisher.json").read_text())
@@ -125,6 +143,9 @@ def verify(base: Path, offline: bool = False, rpc: str | None = None, now: int |
                 (-p["inzet_eur"] if x["status"] == "verloren" else 0.0)
             if abs(expect - x["winst_eur"]) > 0.005:
                 errors.append(f"{tag}: pick {p['nr']}: winst {x['winst_eur']} klopt niet (verwacht {expect})")
+            afgeleid = status_uit_uitslag(p, x.get("uitslag"))
+            if afgeleid and x["status"] in ("gewonnen", "verloren") and afgeleid != x["status"]:
+                errors.append(f"{tag}: pick {p['nr']}: '{x['status']}' past niet bij uitslag {x.get('uitslag')}")
             if x["status"] in ("gewonnen", "verloren"):
                 totals["geteld"] += 1
                 wk_i += p["inzet_eur"]
