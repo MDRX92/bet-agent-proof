@@ -75,6 +75,25 @@
   .note { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
   .note p { margin: 4px 0; }
   dl.def { margin: 8px 0 0; font-size: 14px; } dl.def dt { font-weight: 600; margin-top: 8px; } dl.def dd { margin: 0; color: var(--muted); }
+  .knoei { padding: 14px 18px 18px; border-top: 1px solid var(--line); }
+  .knop { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line);
+          background: #fbfaf7; cursor: pointer; color: var(--ink); }
+  .knop:hover { background: #f1efe8; }
+  .knop.klein { font-size: 13px; padding: 4px 9px; }
+  .knoeipaneel p { margin: 10px 0; font-size: 15px; }
+  .knoeipaneel input, .knoeipaneel select { font: inherit; font-size: 14px; padding: 5px 7px; border: 1px solid var(--line);
+          border-radius: 7px; width: 100%; background: #fff; color: var(--ink); }
+  .krij { display: grid; grid-template-columns: 1.4fr 1.4fr 1.2fr .7fr 1fr auto; gap: 6px; align-items: center; margin: 6px 0; }
+  .krij.kop { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .krij .acties { display: flex; gap: 4px; }
+  .uitkomst { margin: 12px 0; padding: 12px 14px; border-radius: 10px; font-size: 15px; }
+  .uitkomst.ok { background: var(--ok-bg); color: var(--ok); } .uitkomst.bad { background: var(--bad-bg); color: var(--bad); }
+  .uitkomst code { background: rgba(255,255,255,.7); white-space: nowrap; }
+  .hint { color: var(--muted); font-size: 14px; }
+  @media (max-width: 640px) {
+    .krij { grid-template-columns: 1fr 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
+    .krij.kop { display: none; }
+  }
   details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); }
 </style>
 </head>
@@ -101,6 +120,9 @@
     <div class="step"><b>3. Alles telt mee</b><p>Elke week verwijst naar de vorige, en alle zegels komen van één
       vast adres. Een slechte week weglaten of achteraf een extra versie maken valt dus meteen op.</p></div>
   </div>
+  <details><summary>Kun je een verzegelde week niet raden door alle wedstrijden van dat weekend te proberen?</summary>
+    <p>Nee. Elke selectie krijgt bij het verzegelen een eigen geheime, willekeurige code. Die komt pas vrij als de
+      envelop opengaat. Zonder die code levert proberen niets op.</p></details>
 
   <h2>Per week</h2>
   <div id="weeks"></div>
@@ -121,7 +143,7 @@
 </main>
 
 <script type="module">
-import { controleer } from "./controle.js";
+import { controleer, vingerafdrukVan, pyGetal, Num } from "./controle.js";
 
 const REPO = "https://github.com/MDRX92/bet-agent-proof";
 const bron = new URLSearchParams(location.search).get("bron") || "./";
@@ -183,6 +205,8 @@ function renderWeek(r, explorer) {
     }).join("");
     body = `<div class="tablewrap"><table><thead><tr><th>Wedstrijd</th><th>Selectie</th><th class="num">Odd</th>
       <th class="num">Uitslag</th><th></th><th class="num">Resultaat (€ 10)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    if (r.raw) body += `<div class="knoei"><button class="knop" data-knoei="${r.run_nr}">🧪 Probeer zelf te knoeien</button>
+      <div class="knoeipaneel" id="knoei-${r.run_nr}" hidden></div></div>`;
   }
   return `<section class="week"><header><h3>${weekTitel}</h3>${kop}</header><ul class="checks">${checks}</ul>${meta}${vinger}${body}</section>`;
 }
@@ -230,6 +254,15 @@ function render(o) {
 
   const gaten = o.gaten.map((g) => `<div class="banner bad" style="margin-top:12px"><span>❌</span><div>Geen zegel tussen ${esc(g.van)} en ${esc(g.tot)} (${g.weken} week/weken).</div></div>`).join("");
   $("weeks").innerHTML = gaten + [...o.runs].reverse().map((r) => renderWeek(r, o.explorer)).join("");
+  for (const knop of document.querySelectorAll("[data-knoei]")) {
+    const run = o.runs.find((r) => r.run_nr === Number(knop.dataset.knoei));
+    knop.addEventListener("click", () => {
+      const paneel = $("knoei-" + run.run_nr);
+      paneel.hidden = !paneel.hidden;
+      knop.textContent = paneel.hidden ? "🧪 Probeer zelf te knoeien" : "Sluit de proef";
+      if (!paneel.hidden && !paneel.dataset.klaar) { paneel.dataset.klaar = "1"; knoeiProef(run, paneel); }
+    });
+  }
 
   const adresLink = `${o.explorer}/address/${o.publisher}`;
   const telling = o.chain.ok === true ? `Je browser telde zojuist <b>${o.chain.aantal}</b> verstuurde transacties: precies één per week.`
@@ -253,6 +286,90 @@ function render(o) {
     <p style="margin:10px 0 0">Het overtuigendst is <b>meekijken</b>: elke vrijdag verschijnt hier een nieuw zegel, en
       een week later de inhoud. Nieuwe zegels kun je volgen via <a href="${REPO}/commits/main.atom" target="_blank" rel="noopener">RSS ↗</a>.
       Adres van de maker: <code>${esc(o.publisher)}</code></p>`;
+}
+
+// ---------------------------------------------------------------- knoei-proef
+// De bezoeker past de verzegelde lijst aan; de browser rekent de vingerafdruk opnieuw uit en vergelijkt hem met
+// de code die op de blockchain staat. Alleen de echte lijst past.
+const KEUZES = { h2h: [["home", "thuis wint"], ["draw", "gelijkspel"], ["away", "uit wint"]],
+                 totals: [["over", "meer goals"], ["under", "minder goals"]] };
+const nieuweSalt = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+function knoeiProef(run, paneel) {
+  const kopie = () => run.raw.map((p) => ({ ...p }));
+  let lijst = kopie(), teller = 0;
+  const doel = run.vingerafdruk;
+
+  paneel.innerHTML = `
+    <p>Verander hieronder wat je wilt: vul een <b>andere wedstrijd</b> in, verander de keuze of de odd, haal een
+      selectie weg (bijvoorbeeld een verliezer), voeg er een toe of verander de volgorde. Je browser rekent meteen de
+      vingerafdruk opnieuw uit. Alleen de echte lijst geeft de code die sinds ${tijdstip(run.vastgelegd)}
+      (${utc(run.vastgelegd)}) op de blockchain staat.</p>
+    <div class="uitkomst" data-uitkomst></div>
+    <div class="krij kop"><span>Thuis</span><span>Uit</span><span>Keuze</span><span>Odd</span><span>Bookmaker</span><span></span></div>
+    <div data-rijen></div>
+    <p><button class="knop klein" data-toevoegen>+ Voeg een wedstrijd toe</button>
+       <button class="knop klein" data-terug>↺ Zet alles terug</button></p>
+    <p class="hint">De uitslag kun je hier niet aanpassen: die zat niet in het zegel, want hij was pas na de wedstrijd
+      bekend. Uitslagen controleer je met de 🔍 in de tabel.</p>
+    <p class="hint">Kun je niet gewoon zoeken naar een andere lijst met dezelfde code? Nee: er bestaat praktisch geen
+      andere lijst die precies deze code oplevert. Zoeken met alle computers ter wereld zou langer duren dan het
+      heelal oud is.</p>`;
+  const rijen = paneel.querySelector("[data-rijen]");
+  const uitkomst = paneel.querySelector("[data-uitkomst]");
+
+  async function herbereken() {
+    const mijn = ++teller;
+    const fp = await vingerafdrukVan(run.manifest, lijst);
+    if (mijn !== teller) return;                     // er is intussen weer iets veranderd
+    const past = fp === doel;
+    uitkomst.className = "uitkomst " + (past ? "ok" : "bad");
+    uitkomst.innerHTML = `Vingerafdruk van deze lijst: <code>…${fp.slice(-8)}</code><br>
+      Op de blockchain: <code>…${doel.slice(-8)}</code><br>
+      <b>${past ? "✅ Past: dit is precies de lijst die vóór de wedstrijden is verzegeld."
+                : "❌ Past niet: deze lijst is niet wat er verzegeld is. Achteraf aanpassen valt dus altijd op."}</b>`;
+  }
+
+  function teken() {
+    rijen.innerHTML = lijst.map((p, i) => {
+      const opties = (KEUZES[p.markt] || [[p.selectie, p.selectie]])
+        .map(([w, t]) => `<option value="${w}" ${String(p.selectie).toLowerCase() === w ? "selected" : ""}>${t}</option>`).join("");
+      return `<div class="krij" data-i="${i}">
+        <input data-v="thuis" value="${esc(p.thuis)}" aria-label="Thuisploeg">
+        <input data-v="uit" value="${esc(p.uit)}" aria-label="Uitploeg">
+        <select data-v="selectie" aria-label="Keuze">${opties}</select>
+        <input data-v="odd" value="${Number(p.odd).toLocaleString("nl-NL", { minimumFractionDigits: 2 })}" inputmode="decimal" aria-label="Odd">
+        <input data-v="bookmaker" value="${esc(p.bookmaker)}" aria-label="Bookmaker">
+        <span class="acties"><button class="knop klein" data-omhoog title="Eén plek omhoog">↑</button>
+          <button class="knop klein" data-weg title="Weghalen">✕</button></span></div>`;
+    }).join("");
+    herbereken();
+  }
+
+  rijen.addEventListener("input", (e) => {
+    const rij = e.target.closest("[data-i]"); if (!rij) return;
+    const p = lijst[Number(rij.dataset.i)], veld = e.target.dataset.v;
+    if (veld === "odd") {
+      const n = Number(e.target.value.replace(",", "."));
+      if (!Number.isFinite(n)) return;
+      p.odd = pyGetal(n);
+    } else p[veld] = e.target.value;
+    herbereken();
+  });
+  rijen.addEventListener("click", (e) => {
+    const rij = e.target.closest("[data-i]"); if (!rij) return;
+    const i = Number(rij.dataset.i);
+    if (e.target.matches("[data-weg]")) { lijst.splice(i, 1); teken(); }
+    if (e.target.matches("[data-omhoog]") && i > 0) { [lijst[i - 1], lijst[i]] = [lijst[i], lijst[i - 1]]; teken(); }
+  });
+  paneel.querySelector("[data-toevoegen]").addEventListener("click", () => {
+    const voorbeeld = lijst[0] || run.raw[0];
+    lijst.push({ ...voorbeeld, thuis: "", uit: "", selectie: "home", markt: "h2h", lijn: null, odd: new Num("2.0"), bookmaker: "",
+                 pick_id: "nieuw-" + nieuweSalt().slice(0, 8), wedstrijd_key: "", salt: nieuweSalt() });
+    teken();
+  });
+  paneel.querySelector("[data-terug]").addEventListener("click", () => { lijst = kopie(); teken(); });
+  teken();
 }
 
 controleer(bron).then(render).catch((e) => {

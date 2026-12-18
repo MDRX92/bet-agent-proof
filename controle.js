@@ -151,6 +151,17 @@ export function makeRpc(chainId, fetchFn = fetch) {
   };
 }
 
+// Vingerafdruk (run-hash) van een aangepaste lijst selecties, met verder hetzelfde manifest. Voor de knoei-demo:
+// alleen de echte lijst geeft de vingerafdruk die op de blockchain staat.
+export async function vingerafdrukVan(manifest, picks) {
+  const genummerd = picks.map((p, i) => ({ ...p, nr: new Num(String(i + 1)) }));
+  const root = hex(await merkleRoot(await Promise.all(genummerd.map(leaf))));
+  return hex(await runHash({ ...manifest, picks_root: root, aantal_picks: new Num(String(genummerd.length)) }));
+}
+
+// Een getal zoals Python het schrijft (3.4, 2.0), zodat een teruggezette odd weer exact klopt.
+export const pyGetal = (n) => new Num(Number.isInteger(n) ? n.toFixed(1) : String(n));
+
 // ---------------------------------------------------------------- de controle
 const ts = (iso) => Date.parse(iso);
 
@@ -260,6 +271,7 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
     add("ongewijzigd", rootOk, rootOk ? `Alle ${items.length} selecties zijn precies zoals vastgelegd`
                                       : "De selecties wijken af van wat is vastgelegd");
     if (!rootOk) continue;
+    run.raw = items;                                 // voor de knoei-demo op de pagina
 
     const eerste = Math.min(...items.map((p) => ts(p.aftrap_utc)));
     const teLaat = items.filter((p) => ts(p.aftrap_utc) <= tijd);
