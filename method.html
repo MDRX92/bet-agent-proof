@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method – bet agent</title>
+<meta name="description" content="Every week 10 model selections for football matches, sealed on the blockchain before kick-off. Check for yourself that nothing was changed afterwards.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <nav class="nav"><a class="brand" href="index.html">Bet agent</a><a class="tab" href="index.html">Dashboard</a><a class="tab" href="verify.html">Verify</a><a class="tab on" href="method.html">Method</a></nav>
+  <h1>How the selections are made</h1>
+  <p class="lead">A short, conceptual explanation. The exact rules stay private; what you can check is that every
+    selection was sealed before kick-off and that every week counts (see <a href="verify.html">Verify</a>).</p>
+  <section class="method">
+    <h2>The weekly process</h2>
+    <div class="steps">
+      <div class="step"><b>1. Collect the prices</b><p>Every Friday morning the model collects the odds that
+        Dutch-licensed bookmakers offer for the coming week: some 150–200 matches in 15 European competitions,
+        on the match result and on over/under 2.5 goals.</p></div>
+      <div class="step"><b>2. Estimate a fair price</b><p>For each match the model takes the odds of a sharp
+        international market, where professional bettors set the price and margins are small, and removes the
+        bookmaker margin. What is left is the best available estimate of the real probability. A few statistical
+        patterns, re-measured every week on several seasons of results, may adjust that estimate slightly, but
+        only when the deviation is statistically significant.</p></div>
+      <div class="step"><b>3. Select where the price is higher</b><p>Only odds that are clearly higher than that
+        fair price qualify. The 10 with the largest positive deviation become the selections of the week, with at
+        most two per match and never the same match twice. They are sealed before the first kick-off.</p></div>
+    </div>
+    <div class="example"><b>Made-up example.</b> After removing its margin, the sharp market prices a draw at 3.57,
+      which means a 28% probability. A Dutch bookmaker offers 3.80 for that draw: 6% above the fair price, so it can
+      become a selection. A bookmaker offering 3.40 would not qualify, even if you expect a draw.</div>
+
+    <h2>How is this different from picking matches yourself?</h2>
+    <div class="compare">
+      <div class="step"><b>The bookmaker's margin</b><p>The odds on all outcomes of a match always add up to more
+        than 100%. That difference is the bookmaker's margin. If you pick on knowledge or gut feeling, you pay that
+        margin on average, however well you know football.</p></div>
+      <div class="step"><b>Price, not prediction</b><p>The model does not ask "who will win?" but "is this price
+        higher than the probability?". A draw that happens 28% of the time can be a good price; a favourite that
+        wins 70% of the time can be a bad one.</p></div>
+      <div class="step"><b>Hundreds of prices</b><p>Comparing every price at every Dutch bookmaker with a fair
+        estimate, every week, is hardly feasible by hand. The model does it for all matches in scope.</p></div>
+      <div class="step"><b>Fixed rules</b><p>Same rules and the same amount per selection every week, and every
+        week is recorded. No favourite teams, no chasing losses, no leaving out a bad week.</p></div>
+    </div>
+    <div class="caveat"><b>What this does not mean</b>
+      <ul>
+        <li>The price deviations are small, a few percent. With 10 selections a week, chance dominates: expect losing
+          weeks and losing months.</li>
+        <li>Whether the deviation is real has not been shown yet. The first measure is whether prices tend to move in
+          the model's direction before kick-off; that only means something after about 10 weeks.</li>
+        <li>Odds can move after the selections are made, and bookmakers may limit accounts that keep taking such prices.</li>
+        <li>This is a paper track record, not advice and not an offer.</li>
+      </ul></div>
+  </section>
+
+  <footer>
+    Paper track record: every selection counts with a notional €10. This is not advice, not an offer and not a
+    prediction: past results say nothing about the future. Betting involves risk; 18+ only. Gamble responsibly.
+  </footer>
+</main>
+</body>
+</html>

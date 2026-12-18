@@ -5,11 +5,13 @@ Dutch-licensed bookmaker). This repository proves that the selections were recor
 **all** selections count (including the bad weeks), and which **method version** produced them, without making
 the method itself public.
 
-## Check it yourself: [mdrx92.github.io/bet-agent-proof](https://mdrx92.github.io/bet-agent-proof/)
+## Website: [mdrx92.github.io/bet-agent-proof](https://mdrx92.github.io/bet-agent-proof/)
 
-On that page your own browser checks everything below: whether the selections were sealed before the matches,
-whether anything was changed and whether every week counts. It also explains how the selections are made and
-shows a table per week with every selection, won and lost. No technical knowledge needed.
+- **[Dashboard](https://mdrx92.github.io/bet-agent-proof/)**: the full history, trends and every selection, with filters and a CSV download.
+- **[Verify](https://mdrx92.github.io/bet-agent-proof/verify.html)**: your own browser checks everything below: whether the
+  selections were sealed before the matches, whether anything was changed and whether every week counts. No
+  technical knowledge needed.
+- **[Method](https://mdrx92.github.io/bet-agent-proof/method.html)**: how the selections are made, conceptually.
 
 ## Publisher address
 

@@ -3,436 +3,333 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bet agent – verifiable track record</title>
-<meta name="description" content="Every week 10 model selections for football matches, sealed on the blockchain before kick-off. Check for yourself that nothing was changed afterwards.">
-<style>
-  :root {
-    --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e4e2da;
-    --ok: #1f7a4d; --ok-bg: #e6f3ec; --bad: #b42318; --bad-bg: #fbeae8; --warn: #9a6700; --warn-bg: #fdf3d8;
-    --accent: #2f4ea1;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 920px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
-  h2 { font-size: 20px; margin: 40px 0 12px; }
-  .lead { color: var(--muted); margin: 0 0 24px; max-width: 640px; }
-  a { color: var(--accent); }
-  .banner { border-radius: 12px; padding: 16px 18px; font-weight: 600; display: flex; gap: 12px; align-items: flex-start; }
-  .banner small { display: block; font-weight: 400; color: inherit; opacity: .85; margin-top: 2px; }
-  .banner.wait { background: var(--card); border: 1px solid var(--line); }
-  .banner.ok { background: var(--ok-bg); color: var(--ok); }
-  .banner.bad { background: var(--bad-bg); color: var(--bad); }
-  .banner.warn { background: var(--warn-bg); color: var(--warn); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 0; }
-  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-  .tile .k { color: var(--muted); font-size: 13px; }
-  .tile .v { font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .pos { color: var(--ok); } .neg { color: var(--bad); }
-  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  .step b { display: block; margin-bottom: 4px; }
-  .step p { margin: 0; color: var(--muted); font-size: 15px; }
-  .week { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 16px 0; overflow: hidden; }
-  .week header { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap;
-                 justify-content: space-between; gap: 8px; align-items: baseline; }
-  .week header h3 { margin: 0; font-size: 18px; }
-  .week header .res { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .checks { list-style: none; margin: 0; padding: 12px 18px; display: grid; gap: 4px; font-size: 15px; }
-  .checks li { display: flex; gap: 8px; }
-  .checks .ic { width: 1.3em; flex: none; }
-  .meta { padding: 0 18px 12px; font-size: 14px; color: var(--muted); }
-  .sealed { margin: 0 18px 16px; padding: 12px 14px; border-radius: 10px; background: #eef1f8; color: #2b3a67; font-size: 15px; }
-  .tablewrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: #fbfaf7; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  td .sub { display: block; color: var(--muted); font-size: 13px; }
-  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-  .tag.w { background: var(--ok-bg); color: var(--ok); } .tag.l { background: var(--bad-bg); color: var(--bad); }
-  .tag.o { background: #eceae3; color: var(--muted); }
-  tr.strijdig td { background: var(--bad-bg); }
-  .zelf { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-  .zelf ol { margin: 8px 0 0; padding-left: 20px; } .zelf li { margin: 6px 0; }
-  code { font-size: 13px; background: #efede6; padding: 1px 5px; border-radius: 5px; word-break: break-all; }
-  footer { margin-top: 40px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
-  @media (max-width: 640px) {
-    h1 { font-size: 24px; }
-    thead { display: none; }
-    table, tbody { display: block; }
-    tbody tr { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; padding: 10px 14px;
-               border-top: 1px solid var(--line); }
-    tbody td { border: 0; padding: 0; }
-    tbody td:nth-child(1) { grid-column: 1 / -1; font-weight: 600; }
-    tbody td:nth-child(2) { grid-column: 1 / 3; }
-    tbody td:nth-child(3)::before { content: "odd "; color: var(--muted); font-size: 13px; }
-    tbody td:nth-child(4) { text-align: left; }
-  }
-  .vinger code, .note code { white-space: nowrap; word-break: normal; }
-  .vinger { margin: 0 18px 14px; padding: 10px 14px; border-radius: 10px; background: #f3f2ec; font-size: 14px; }
-  .note { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: 15px; }
-  .note p { margin: 4px 0; }
-  dl.def { margin: 8px 0 0; font-size: 14px; } dl.def dt { font-weight: 600; margin-top: 8px; } dl.def dd { margin: 0; color: var(--muted); }
-  .knoei { padding: 14px 18px 18px; border-top: 1px solid var(--line); }
-  .knop { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line);
-          background: #fbfaf7; cursor: pointer; color: var(--ink); }
-  .knop:hover { background: #f1efe8; }
-  .knop.klein { font-size: 13px; padding: 4px 9px; }
-  .knoeipaneel p { margin: 10px 0; font-size: 15px; }
-  .knoeipaneel input, .knoeipaneel select { font: inherit; font-size: 14px; padding: 5px 7px; border: 1px solid var(--line);
-          border-radius: 7px; width: 100%; background: #fff; color: var(--ink); }
-  .krij { display: grid; grid-template-columns: 1.4fr 1.4fr 1.2fr .7fr 1fr auto; gap: 6px; align-items: center; margin: 6px 0; }
-  .krij.kop { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-  .krij .acties { display: flex; gap: 4px; }
-  .uitkomst { margin: 12px 0; padding: 12px 14px; border-radius: 10px; font-size: 15px; }
-  .uitkomst.ok { background: var(--ok-bg); color: var(--ok); } .uitkomst.bad { background: var(--bad-bg); color: var(--bad); }
-  .uitkomst code { background: rgba(255,255,255,.7); white-space: nowrap; }
-  .hint { color: var(--muted); font-size: 14px; }
-  @media (max-width: 640px) {
-    .krij { grid-template-columns: 1fr 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
-    .krij.kop { display: none; }
-  }
-  details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); }
-  .method { margin-top: 8px; }
-  .method .steps { margin-top: 0; }
-  .example { margin-top: 12px; background: #eef1f8; color: #2b3a67; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
-  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
-  .compare .step b { font-size: 16px; }
-  .caveat { margin-top: 12px; background: var(--warn-bg); color: #5c4300; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
-  .caveat ul { margin: 6px 0 0; padding-left: 20px; } .caveat li { margin: 4px 0; }
-</style>
+<title>Bet agent – track record dashboard</title>
+<meta name="description" content="Full history of the bet agent's weekly football selections, each sealed on the blockchain before kick-off: results, trends and every selection.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1>Bet agent: verifiable track record</h1>
-  <p class="lead">Every Friday a statistical model produces 10 selections for football matches. They are sealed
-    before the matches start. On this page your own browser checks that nothing was changed afterwards and that
-    <i>every</i> week counts, including the bad ones.</p>
+  <nav class="nav"><a class="brand" href="index.html">Bet agent</a><a class="tab on" href="index.html">Dashboard</a><a class="tab" href="verify.html">Verify</a><a class="tab" href="method.html">Method</a></nav>
+  <h1>Track record</h1>
+  <p class="lead">Every selection the model has made, each sealed on the blockchain before kick-off. Every week counts,
+    including the bad ones. How the selections are made is explained under <a href="method.html">Method</a>.</p>
+  <p><a class="badge" id="badge" href="verify.html">⏳ Checking the seals…</a></p>
 
-  <section class="method">
-    <h2>How the 10 weekly selections are made</h2>
-    <div class="steps">
-      <div class="step"><b>1. Collect the prices</b><p>Every Friday morning the model collects the odds that
-        Dutch-licensed bookmakers offer for the coming week: some 150–200 matches in 15 European competitions,
-        on the match result and on over/under 2.5 goals.</p></div>
-      <div class="step"><b>2. Estimate a fair price</b><p>For each match the model takes the odds of a sharp
-        international market, where professional bettors set the price and margins are small, and removes the
-        bookmaker margin. What is left is the best available estimate of the real probability. A few statistical
-        patterns, re-measured every week on several seasons of results, may adjust that estimate slightly, but
-        only when the deviation is statistically significant.</p></div>
-      <div class="step"><b>3. Select where the price is higher</b><p>Only odds that are clearly higher than that
-        fair price qualify. The 10 with the largest positive deviation become the selections of the week, with at
-        most two per match and never the same match twice. They are sealed before the first kick-off.</p></div>
-    </div>
-    <div class="example"><b>Made-up example.</b> After removing its margin, the sharp market prices a draw at 3.57,
-      which means a 28% probability. A Dutch bookmaker offers 3.80 for that draw: 6% above the fair price, so it can
-      become a selection. A bookmaker offering 3.40 would not qualify, even if you expect a draw.</div>
-
-    <h2>How is this different from picking matches yourself?</h2>
-    <div class="compare">
-      <div class="step"><b>The bookmaker's margin</b><p>The odds on all outcomes of a match always add up to more
-        than 100%. That difference is the bookmaker's margin. If you pick on knowledge or gut feeling, you pay that
-        margin on average, however well you know football.</p></div>
-      <div class="step"><b>Price, not prediction</b><p>The model does not ask "who will win?" but "is this price
-        higher than the probability?". A draw that happens 28% of the time can be a good price; a favourite that
-        wins 70% of the time can be a bad one.</p></div>
-      <div class="step"><b>Hundreds of prices</b><p>Comparing every price at every Dutch bookmaker with a fair
-        estimate, every week, is hardly feasible by hand. The model does it for all matches in scope.</p></div>
-      <div class="step"><b>Fixed rules</b><p>Same rules and the same amount per selection every week, and every
-        week is recorded. No favourite teams, no chasing losses, no leaving out a bad week.</p></div>
-    </div>
-    <div class="caveat"><b>What this does not mean</b>
-      <ul>
-        <li>The price deviations are small, a few percent. With 10 selections a week, chance dominates: expect losing
-          weeks and losing months.</li>
-        <li>Whether the deviation is real has not been shown yet. The first measure is whether prices tend to move in
-          the model's direction before kick-off; that only means something after about 10 weeks.</li>
-        <li>Odds can move after the selections are made, and bookmakers may limit accounts that keep taking such prices.</li>
-        <li>This is a paper track record, not advice and not an offer.</li>
-      </ul></div>
-  </section>
-
-  <h2>Verification</h2>
-  <div id="banner" class="banner wait"><span>⏳</span><div>Checking…<small>Your browser is fetching the files and
-    the blockchain data and recalculating everything itself.</small></div></div>
   <div class="tiles" id="tiles"></div>
   <div class="note" id="note"></div>
 
-  <h2>How does the seal work?</h2>
-  <div class="steps">
-    <div class="step"><b>1. Sealed before the matches</b><p>On Friday the 10 selections are encrypted. A
-      fingerprint of them goes on the blockchain: a public register where nobody can change or backdate anything.
-      Think of a sealed envelope with a date stamp.</p></div>
-    <div class="step"><b>2. The envelope opens after a week</b><p>The key becomes public automatically after a week.
-      From then on anyone can read the selections and see that they match the fingerprint from before the
-      matches.</p></div>
-    <div class="step"><b>3. Everything counts</b><p>Each week refers to the previous one, and all seals come from one
-      fixed address. Leaving out a bad week or adding a second version afterwards is therefore immediately visible.</p></div>
-  </div>
-  <details><summary>Can't you guess a sealed week by trying all matches of that weekend?</summary>
-    <p>No. Every selection gets its own secret random code when it is sealed. That code is only released when the
-      envelope opens. Without it, guessing gets you nowhere.</p></details>
+  <section class="panel">
+    <h3>Cumulative result</h3>
+    <p class="sub2">€10 per selection, in kick-off order. The grey band is the range you would expect from chance alone
+      if the selections had no edge at all (95% of outcomes fall inside it).</p>
+    <div class="chart" id="cumChart"></div>
+    <div class="legend"><span><i style="background:#257de0;height:3px"></i>Result so far</span>
+      <span><i style="background:rgba(102,102,102,.18)"></i>Range from chance alone</span></div>
+  </section>
 
-  <h2>Week by week</h2>
-  <div id="weeks"></div>
+  <section class="panel">
+    <h3>Result per week</h3>
+    <p class="sub2">€10 per selection. Click a week to show its selections below.</p>
+    <div class="chart" id="weekChart"></div>
+    <p style="margin:8px 0 0"><button class="linkish" id="weekTableToggle">Show as table</button></p>
+    <div id="weekTable" hidden></div>
+  </section>
 
-  <h2>Check it yourself</h2>
-  <div class="zelf" id="zelf"></div>
+  <section class="panel" id="sealedPanel" hidden>
+    <h3>Sealed weeks</h3>
+    <p class="sub2">Already sealed on the blockchain, still encrypted. They appear here once they open.</p>
+    <ul class="sealedlist" id="sealedList"></ul>
+  </section>
+
+  <section class="panel">
+    <h3>All selections</h3>
+    <div class="filters" id="filters"></div>
+    <p class="sumline" id="sumline"></p>
+    <div class="tablewrap"><table id="hist"><thead></thead><tbody></tbody></table></div>
+    <p style="margin:10px 0 0"><button class="knop klein" id="csv">Download as CSV</button></p>
+  </section>
 
   <footer>
     Paper track record: every selection counts with a notional €10. This is not advice, not an offer and not a
     prediction: past results say nothing about the future. Betting involves risk; 18+ only. Gamble responsibly.
-    <details><summary>What this check does not prove</summary>
-      <p>How the method works (it is deliberately kept private), that there is no second program running on another
-        address, and that the stated odds were actually available at the bookmaker at that moment. The final scores
-        themselves do not come from the blockchain: check them with the 🔍 link next to each match.</p>
-    </details>
   </footer>
 </main>
+<div class="tip" id="tip" hidden></div>
 
 <script type="module">
-import { controleer, vingerafdrukVan, pyGetal, Num } from "./controle.js";
+import { loadHistory, summarize, cumulative } from "./data.js";
+import { controleer } from "./controle.js";
 
-const REPO = "https://github.com/MDRX92/bet-agent-proof";
 const bron = new URLSearchParams(location.search).get("bron") || "./";
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const LOC = "en-GB";
-const tz = { timeZone: "Europe/Amsterdam" };
-const datum = (t, opt) => new Date(t).toLocaleString(LOC, { ...tz, ...opt });
-const dag = (t) => datum(t, { weekday: "short", day: "numeric", month: "short" });
-const tijdstip = (t) => datum(t, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const utc = (t) => new Date(t).toLocaleString(LOC, { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }) + " UTC";
+const LOC = "en-GB", TZ = { timeZone: "Europe/Amsterdam" };
+const BLUE = "#257de0", RED = "#ec4647", GRID = "#e7e7e7", AXIS = "#c2c2c2", INK2 = "#666666";
+const fmtDate = (t, o) => new Date(t).toLocaleString(LOC, { ...TZ, ...o });
+const shortDay = (t) => fmtDate(t, { day: "numeric", month: "short" });
 const eur = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + "€" + Math.abs(x).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const pct = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toLocaleString(LOC, { maximumFractionDigits: 1 }) + "%";
-const odd = (x) => Number(x).toLocaleString(LOC, { minimumFractionDigits: 2 });
-const icon = (ok) => (ok === true ? "✅" : ok === false ? "❌" : "⚠️");
-const LEAGUES = { CL: "Champions League", EL: "Europa League", ECL: "Conference League", E0: "Premier League",
-  SP1: "La Liga", I1: "Serie A", D1: "Bundesliga", F1: "Ligue 1", N1: "Eredivisie", I2: "Serie B",
-  AUT: "Austrian Bundesliga", SWZ: "Swiss Super League", SC0: "Scottish Premiership", E2: "League One", E3: "League Two" };
-const STATUS = { gewonnen: "won", verloren: "lost", void: "void", open: "open", onbekend: "unknown" };
+const pct = (x) => x === null ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toLocaleString(LOC, { maximumFractionDigits: 1 }) + "%";
+const odds = (x) => Number(x).toLocaleString(LOC, { minimumFractionDigits: 2 });
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent?.appendChild(e); return e; };
+const h = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 
-function pickTekst(p) {
-  const s = String(p.selectie).toLowerCase();
-  if (p.markt === "h2h") return s === "home" ? `${p.thuis} to win` : s === "away" ? `${p.uit} to win` : "Draw";
-  if (p.markt === "totals") {
-    const l = Number(p.lijn).toLocaleString(LOC);
-    return s === "over" ? `Over ${l} goals` : `Under ${l} goals`;
-  }
-  return `${p.markt}: ${p.selectie}`;
+// ---------------------------------------------------------------- tooltip (textContent only: data is untrusted)
+const tip = $("tip");
+function showTip(container, x, y, rows) {
+  tip.replaceChildren(...rows.map(([v, label]) => { const d = h("div"); d.append(h("b", v), " "); if (label) d.append(h("span", label, "m")); return d; }));
+  const r = container.getBoundingClientRect();
+  tip.style.left = `${r.left + window.scrollX + x}px`; tip.style.top = `${r.top + window.scrollY + y}px`;
+  tip.hidden = false;
+}
+const hideTip = () => { tip.hidden = true; };
+
+function niceTicks(lo, hi, count = 5) {
+  const step0 = (hi - lo) / count, mag = 10 ** Math.floor(Math.log10(step0 || 1));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0) || mag * 10;
+  const ticks = []; const top = Math.ceil(hi / step - 1e-9) * step;
+  for (let v = Math.floor(lo / step) * step; v <= top + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
+  return ticks;
 }
 
-function zoekLink(p) {
-  const q = `${p.thuis} ${p.uit} score ${datum(Date.parse(p.aftrap_utc), { day: "numeric", month: "long", year: "numeric" })}`;
-  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+// ---------------------------------------------------------------- cumulative line with chance band
+function drawCumulative(cum) {
+  const box = $("cumChart"); box.replaceChildren();
+  const W = box.clientWidth, H = 280, m = { l: 56, r: 78, t: 14, b: 30 };
+  const pts = cum.pts, n = pts.length - 1;
+  if (n === 0) { box.append(h("p", "No settled selections yet.", "hint")); return; }
+  const lo = Math.min(...pts.map((p) => Math.min(p.cum, -p.band))), hi = Math.max(...pts.map((p) => Math.max(p.cum, p.band)));
+  const ticks = niceTicks(lo, hi);
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const x = (i) => m.l + (i / n) * (W - m.l - m.r), y = (v) => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Cumulative result: ${eur(pts[n].cum)} after ${n} selections` }, box);
+  for (const t of ticks) {
+    el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t === 0 ? AXIS : GRID, "stroke-width": 1 }, svg);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = (t < 0 ? "−€" : "€") + Math.abs(t);
+  }
+  // week labels at the first selection of each week
+  let prevWeek = null;
+  pts.slice(1).forEach((p) => {
+    if (p.p.week === prevWeek) return; prevWeek = p.p.week;
+    const xx = x(p.i - 1);
+    el("line", { x1: xx, x2: xx, y1: H - m.b, y2: H - m.b + 4, stroke: AXIS }, svg);
+    el("text", { x: xx, y: H - 8, "text-anchor": "start" }, svg).textContent = "Week " + shortDay(Date.parse(p.p.week + "T12:00:00Z"));
+  });
+  const up = pts.map((p) => `${x(p.i)},${y(p.band)}`), down = pts.map((p) => `${x(p.i)},${y(-p.band)}`).reverse();
+  el("polygon", { points: [...up, ...down].join(" "), fill: "rgba(102,102,102,.14)" }, svg);
+  el("polyline", { points: pts.map((p) => `${x(p.i)},${y(p.cum)}`).join(" "), fill: "none", stroke: BLUE, "stroke-width": 2,
+                   "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  const last = pts[n];
+  el("circle", { cx: x(n), cy: y(last.cum), r: 4, fill: BLUE, stroke: "#fff", "stroke-width": 2 }, svg);
+  const lbl = el("text", { x: x(n) + 10, y: y(last.cum) + 4, "font-weight": 600 }, svg);
+  lbl.style.fill = "#191919"; lbl.textContent = eur(last.cum);
+
+  // crosshair
+  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: AXIS, "stroke-width": 1, visibility: "hidden" }, svg);
+  const dot = el("circle", { r: 4, fill: BLUE, stroke: "#fff", "stroke-width": 2, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0 }, svg);
+  const at = (i) => {
+    const p = pts[i]; cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(p.cum));
+    cross.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible");
+    const rows = i === 0 ? [["€0.00", "start"]] : [
+      [eur(p.cum), `after ${i} selection${i > 1 ? "s" : ""}`],
+      [`${p.p.won ? "Won" : "Lost"} ${eur(p.p.winst_eur)}`, `${p.p.thuis} – ${p.p.uit}`],
+      [`${p.p.text} @ ${odds(p.p.odd)}`, shortDay(p.p.kickoff)],
+      [`±${eur(p.band).replace("+", "")}`, "range from chance alone"]];
+    showTip(box, x(i) * box.clientWidth / W, y(p.cum) * box.clientHeight / H, rows);
+  };
+  let cur = n;
+  hit.addEventListener("pointermove", (e) => { const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) * W / r.width; cur = Math.max(0, Math.min(n, Math.round((px - m.l) / (W - m.l - m.r) * n))); at(cur); });
+  hit.addEventListener("focus", () => at(cur));
+  hit.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") at(cur = Math.max(0, cur - 1)); if (e.key === "ArrowRight") at(cur = Math.min(n, cur + 1)); });
+  for (const ev of ["pointerleave", "blur"]) hit.addEventListener(ev, () => { hideTip(); cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
 }
 
-function renderWeek(r) {
-  const weekTitel = `Week of ${datum(Date.parse(r.week + "T12:00:00Z"), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
-  const res = r.results;
-  const kop = res
-    ? `<span class="res ${res.winst >= 0 ? "pos" : "neg"}">${res.gewonnen} won · ${res.verloren} lost · ${eur(res.winst)} (${pct(res.winst / res.inzet)})</span>`
-    : `<span class="res">🔒 Sealed</span>`;
-  const checks = r.checks.map((c) => `<li><span class="ic">${icon(c.ok)}</span><span>${esc(c.tekst)}</span></li>`).join("");
-  const zegel = r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">view the seal on the blockchain ↗</a>` : "";
-  const meta = `<div class="meta">Sealed on ${tijdstip(r.vastgelegd)} Amsterdam time (${utc(r.vastgelegd)} on Basescan)${zegel ? " · " + zegel : ""} · method version ${r.methode_versie}</div>`;
-  const vinger = r.vingerafdruk && r.link ? `<div class="vinger"><b>Compare it yourself:</b> open
-    <a href="${esc(r.link)}" target="_blank" rel="noopener">this seal on Basescan ↗</a>, click <i>Click to show more</i>
-    and look at <i>Input Data</i>. The code ends in <code>${esc(r.vingerafdruk.slice(-8))}</code>: the fingerprint of
-    this week's files.</div>` : "";
-  let body = "";
-  if (r.verzegeld) {
-    body = `<div class="sealed">This week's 10 selections have already been sealed but are still encrypted. The envelope
-      opens automatically on <b>${tijdstip(Date.parse(r.publicatie_utc))}</b>, or earlier once all matches have been
-      played and settled.</div>`;
-  } else if (r.picks) {
-    const rows = r.picks.map((p) => {
-      const st = p.status === "gewonnen" ? `<span class="tag w">won</span>` : p.status === "verloren"
-        ? `<span class="tag l">lost</span>` : `<span class="tag o">${esc(STATUS[p.status] || p.status)}</span>`;
-      return `<tr class="${p.strijdig ? "strijdig" : ""}">
-        <td>${esc(p.thuis)} – ${esc(p.uit)}<span class="sub">${esc(LEAGUES[p.competitie] || p.competitie_naam)} · ${dag(Date.parse(p.aftrap_utc))} ${datum(Date.parse(p.aftrap_utc), { hour: "2-digit", minute: "2-digit" })}</span></td>
-        <td>${esc(pickTekst(p))}<span class="sub">${esc(p.bookmaker)}</span></td>
-        <td class="num">${odd(p.odd)}</td>
-        <td class="num">${esc(p.uitslag ?? "–")} <a href="${zoekLink(p)}" target="_blank" rel="noopener" title="Look up the score yourself">🔍</a></td>
-        <td>${st}</td>
-        <td class="num ${p.winst > 0 ? "pos" : p.winst < 0 ? "neg" : ""}">${p.telt ? eur(p.winst) : "not counted"}</td></tr>`;
-    }).join("");
-    body = `<div class="tablewrap"><table><thead><tr><th>Match</th><th>Selection</th><th class="num">Odds</th>
-      <th class="num">Score</th><th></th><th class="num">Result (€10)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    if (r.raw) body += `<div class="knoei"><button class="knop" data-knoei="${r.run_nr}">🧪 Try to tamper with it yourself</button>
-      <div class="knoeipaneel" id="knoei-${r.run_nr}" hidden></div></div>`;
+// ---------------------------------------------------------------- weekly bars
+function drawWeeks(weeks, onPick) {
+  const box = $("weekChart"); box.replaceChildren();
+  const W = box.clientWidth, H = 200, m = { l: 56, r: 12, t: 22, b: 30 };
+  const data = weeks.map((w) => ({ w, s: summarize(w.picks) }));
+  const vals = data.filter((d) => !d.w.sealed).map((d) => d.s.result);
+  const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals, 10), 4);
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const y = (v) => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  const slot = (W - m.l - m.r) / data.length, bw = Math.min(24, slot * 0.6);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Result per week" }, box);
+  for (const t of ticks) {
+    el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t === 0 ? AXIS : GRID }, svg);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = (t < 0 ? "−€" : "€") + Math.abs(t);
   }
-  return `<section class="week"><header><h3>${weekTitel}</h3>${kop}</header><ul class="checks">${checks}</ul>${meta}${vinger}${body}</section>`;
+  const labelEvery = Math.ceil(data.length / Math.max(1, Math.floor((W - m.l - m.r) / 64)));
+  data.forEach((d, k) => {
+    const cx = m.l + slot * (k + 0.5);
+    if (k % labelEvery === 0) el("text", { x: cx, y: H - 8, "text-anchor": "middle" }, svg).textContent = shortDay(Date.parse(d.w.week + "T12:00:00Z"));
+    const g = el("g", { tabindex: 0, style: "cursor:pointer" }, svg);
+    el("rect", { x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, fill: "transparent" }, g);   // hit area
+    if (d.w.sealed) {
+      el("rect", { x: cx - bw / 2, y: y(0) - 26, width: bw, height: 26, rx: 4, fill: "none", stroke: AXIS, "stroke-dasharray": "3 3" }, g);
+      el("text", { x: cx, y: y(0) - 32, "text-anchor": "middle" }, g).textContent = "🔒";
+    } else {
+      const v = d.s.result, top = y(Math.max(v, 0)), bot = y(Math.min(v, 0)), hgt = Math.max(1, bot - top), r = Math.min(4, hgt);
+      const xL = cx - bw / 2, xR = cx + bw / 2;
+      const path = v >= 0
+        ? `M${xL},${bot} V${top + r} Q${xL},${top} ${xL + r},${top} H${xR - r} Q${xR},${top} ${xR},${top + r} V${bot} Z`
+        : `M${xL},${top} V${bot - r} Q${xL},${bot} ${xL + r},${bot} H${xR - r} Q${xR},${bot} ${xR},${bot - r} V${top} Z`;
+      el("path", { d: path, fill: v >= 0 ? BLUE : RED }, g);
+      if (data.length <= 12) {
+        const t = el("text", { x: cx, y: v >= 0 ? top - 6 : bot + 14, "text-anchor": "middle" }, g);
+        t.style.fill = "#191919"; t.textContent = eur(v);
+      }
+    }
+    const show = () => showTip(box, cx * box.clientWidth / W, (d.w.sealed ? y(0) - 26 : y(Math.max(d.s.result, 0))) * box.clientHeight / H,
+      d.w.sealed ? [["Sealed", "week of " + shortDay(Date.parse(d.w.week + "T12:00:00Z"))], [fmtDate(d.w.opensAt, { day: "numeric", month: "short" }), "opens"]]
+                 : [[eur(d.s.result), "week of " + shortDay(Date.parse(d.w.week + "T12:00:00Z"))], [`${d.s.won} won · ${d.s.lost} lost`, pct(d.s.ret)]]);
+    g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
+    g.addEventListener("pointerleave", hideTip); g.addEventListener("blur", hideTip);
+    g.addEventListener("click", () => { if (!d.w.sealed) onPick(d.w.week); });
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" && !d.w.sealed) onPick(d.w.week); });
+  });
 }
 
-function render(o) {
-  const t = o.totaal;
-  const verzegeld = o.runs.filter((r) => r.verzegeld).length;
-  const onbereikbaar = o.chain.bereikbaar === false;
-  let cls = "ok", tekst = "Everything checks out",
-      sub = `Just checked in your own browser: ${o.runs.length} weeks, no week skipped or changed.`;
-  if (!o.ok) { cls = "bad"; tekst = "Something does not add up"; sub = "See the ❌ in the weeks below."; }
-  else if (onbereikbaar) {
-    cls = "warn"; tekst = "Files check out, blockchain not checked";
-    sub = "Your browser could not reach the blockchain (for example because of an ad blocker or network filter). Try again, or check the seals yourself via the links.";
+function weekTable(weeks) {
+  const rows = weeks.filter((w) => !w.sealed).map((w) => ({ w, s: summarize(w.picks) }));
+  const t = h("table"); const thead = t.createTHead().insertRow();
+  for (const c of ["Week", "Selections", "Won", "Lost", "Result", "Return", ""]) { const th = h("th", c); if (["Selections", "Won", "Lost", "Result", "Return"].includes(c)) th.className = "num"; thead.append(th); }
+  const tb = t.createTBody();
+  for (const { w, s } of rows) {
+    const r = tb.insertRow();
+    r.append(h("td", fmtDate(Date.parse(w.week + "T12:00:00Z"), { day: "numeric", month: "short", year: "numeric" })));
+    for (const v of [s.n, s.won, s.lost]) r.append(h("td", String(v), "num"));
+    r.append(h("td", eur(s.result), "num " + (s.result > 0 ? "pos" : s.result < 0 ? "neg" : "")));
+    r.append(h("td", pct(s.ret), "num"));
+    const td = h("td"); const a = h("a", "verify →"); a.href = `verify.html#week-${w.week}`; td.append(a); r.append(td);
   }
-  $("banner").className = "banner " + cls;
-  $("banner").innerHTML = `<span>${cls === "ok" ? "✅" : cls === "bad" ? "❌" : "⚠️"}</span><div>${tekst}<small>${esc(sub)}</small></div>`;
+  const wrap = h("div", undefined, "tablewrap"); wrap.append(t); return wrap;
+}
 
+// ---------------------------------------------------------------- history table with filters
+const COLS = [
+  ["kickoff", "Kick-off"], ["match", "Match"], ["text", "Selection"], ["odd", "Odds", "num"], ["uitslag", "Score", "num"],
+  ["outcome", "Outcome"], ["winst_eur", "Result", "num"], ["v", ""]];
+
+function historyTable(all) {
+  const state = { week: "", league: "", type: "", band: "", outcome: "", q: "", sort: "kickoff", dir: 1 };
+  const opts = (key) => [...new Set(all.map((p) => p[key]))].sort();
+  const mk = (key, label, values, fmt = (v) => v) => {
+    const s = h("select"); s.setAttribute("aria-label", label);
+    s.append(new Option(label, "")); for (const v of values) s.append(new Option(fmt(v), v));
+    s.addEventListener("change", () => { state[key] = s.value; render(); }); return s;
+  };
+  const weekSel = mk("week", "All weeks", opts("week").reverse(), (v) => "Week of " + fmtDate(Date.parse(v + "T12:00:00Z"), { day: "numeric", month: "short", year: "numeric" }));
+  const search = h("input"); search.type = "search"; search.placeholder = "Search team…"; search.setAttribute("aria-label", "Search team");
+  search.addEventListener("input", () => { state.q = search.value.toLowerCase(); render(); });
+  $("filters").replaceChildren(weekSel, mk("league", "All competitions", opts("league")), mk("type", "All selection types", opts("type")),
+    mk("band", "All odds", ["under 2.00", "2.00–2.99", "3.00–5.00"]), mk("outcome", "Won and lost", ["won", "lost"]), search);
+
+  const thead = $("hist").tHead; thead.replaceChildren(); const hr = thead.insertRow();
+  for (const [key, label, cls] of COLS) {
+    const th = h("th", label, (cls || "") + (key !== "v" ? " sort" : "")); hr.append(th);
+    if (key !== "v") th.addEventListener("click", () => { state.dir = state.sort === key ? -state.dir : 1; state.sort = key; render(); });
+  }
+  let shown = [];
+  function render() {
+    shown = all.filter((p) => (!state.week || p.week === state.week) && (!state.league || p.league === state.league)
+      && (!state.type || p.type === state.type) && (!state.band || p.band === state.band)
+      && (!state.outcome || (state.outcome === "won") === p.won && p.settled)
+      && (!state.q || `${p.thuis} ${p.uit}`.toLowerCase().includes(state.q)));
+    const key = (p) => state.sort === "match" ? `${p.thuis} ${p.uit}` : state.sort === "outcome" ? p.status : p[state.sort];
+    shown.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : a.nr - b.nr) * state.dir);
+    for (const th of hr.children) th.removeAttribute("aria-sort");
+    const idx = COLS.findIndex(([k]) => k === state.sort); hr.children[idx].setAttribute("aria-sort", state.dir > 0 ? "ascending" : "descending");
+    const s = summarize(shown);
+    $("sumline").textContent = `Showing ${shown.length} selection${shown.length === 1 ? "" : "s"} · ${s.won} won, ${s.lost} lost · ${eur(s.result)} (${pct(s.ret)})`
+      + (s.n ? ` · break-even would have needed ${s.breakEven.toLocaleString(LOC, { maximumFractionDigits: 1 })} wins` : "");
+    const tb = $("hist").tBodies[0]; tb.replaceChildren();
+    for (const p of shown) {
+      const r = tb.insertRow();
+      const two = (main, sub) => { const td = h("td", main); td.append(h("span", sub, "sub")); return td; };
+      const ko = two(fmtDate(p.kickoff, { weekday: "short", day: "numeric", month: "short" }), fmtDate(p.kickoff, { hour: "2-digit", minute: "2-digit" }));
+      ko.style.whiteSpace = "nowrap"; r.append(ko);
+      r.append(two(`${p.thuis} – ${p.uit}`, p.league)); r.append(two(p.text, p.bookmaker));
+      r.append(h("td", odds(p.odd), "num")); r.append(h("td", p.uitslag ?? "–", "num"));
+      const oc = h("td"); oc.append(h("span", p.won ? "won" : p.settled ? "lost" : p.status, "tag " + (p.won ? "w" : p.settled ? "l" : "o"))); r.append(oc);
+      r.append(h("td", p.settled ? eur(p.winst_eur) : "–", "num " + (p.winst_eur > 0 ? "pos" : p.winst_eur < 0 ? "neg" : "")));
+      const vt = h("td"); const a = h("a", "verify"); a.href = `verify.html#week-${p.week}`; vt.append(a); r.append(vt);
+    }
+  }
+  $("csv").onclick = () => {
+    const head = ["week", "kickoff_utc", "competition", "home", "away", "selection", "bookmaker", "odds", "score", "outcome", "result_eur"];
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [head.join(","), ...shown.map((p) => [p.week, p.aftrap_utc, p.league, p.thuis, p.uit, p.text, p.bookmaker, p.odd, p.uitslag,
+      p.won ? "won" : p.settled ? "lost" : p.status, p.winst_eur].map(q).join(","))];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = "bet-agent-selections.csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  render();
+  return (week) => { state.week = week; weekSel.value = week; render(); $("hist").scrollIntoView({ behavior: "smooth", block: "start" }); };
+}
+
+// ---------------------------------------------------------------- page
+function renderAll(d) {
+  const all = d.weeks.flatMap((w) => w.picks);
+  const s = summarize(all), cum = cumulative(all);
+  const open = d.weeks.filter((w) => !w.sealed), sealed = d.weeks.filter((w) => w.sealed);
+  const tile = (k, v, cls = "") => `<div class="tile"><div class="k">${k}</div><div class="v ${cls}">${v}</div></div>`;
   $("tiles").innerHTML = [
-    ["Weeks sealed", `${o.runs.length}`],
-    ["Settled selections", `${t.picks}`],
-    ["Won / lost", `${t.gewonnen} / ${t.verloren}`],
-    ["Result (€10 per selection)", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${eur(t.winst)}</span>` : "–"],
-    ["Return", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${pct(t.winst / t.inzet)}</span>` : "–"],
-  ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("") +
-  (verzegeld ? `<div class="tile"><div class="k">Still sealed</div><div class="v">${verzegeld} week${verzegeld > 1 ? "s" : ""}</div></div>` : "");
-
-  const laatste = o.runs[o.runs.length - 1];
-  const volgende = laatste ? Date.parse(laatste.week + "T12:00:00Z") + 7 * 864e5 : null;
-  const telaat = volgende && Date.now() > volgende + 12 * 36e5;
-  const weken = o.runs.filter((r) => r.results).length;
-  const nu = new Date();
-  $("note").innerHTML = (volgende ? `<p>${telaat ? "⚠️ The seal for" : "📅 Next seal expected:"} <b>${datum(volgende, { weekday: "long", day: "numeric", month: "long" })}</b>
-      ${telaat ? "has not been found yet. A missing week stays visible here." : "in the morning, before the first match."}</p>` : "") +
-    (weken < 10 ? `<p>ℹ️ This is only ${weken} settled week${weken === 1 ? "" : "s"}. The figures only mean something
-      statistically after about 10 weeks (around 100 selections); until then the result may just as well be chance.</p>` : "") +
+    tile("Weeks sealed", d.weeks.length),
+    tile("Settled selections", s.n),
+    tile("Won / lost", `${s.won} / ${s.lost}`),
+    tile("Hit rate", s.hitRate === null ? "–" : pct(s.hitRate).replace("+", "")),
+    tile("Break-even wins", s.n ? s.breakEven.toLocaleString(LOC, { maximumFractionDigits: 1 }) : "–"),
+    tile("Result (€10 each)", s.n ? eur(s.result) : "–", s.result > 0 ? "pos" : s.result < 0 ? "neg" : ""),
+    tile("Return", pct(s.ret), s.result > 0 ? "pos" : s.result < 0 ? "neg" : ""),
+    tile("Largest drop", s.n ? eur(-cum.maxDrawdown) : "–"),
+  ].join("");
+  $("note").innerHTML = (open.length < 10 ? `<p>ℹ️ This is only ${open.length} settled week${open.length === 1 ? "" : "s"}. The figures
+      only mean something statistically after about 10 weeks (around 100 selections); until then the result may just as
+      well be chance. The grey band in the chart below shows how large chance alone can be.</p>` : "") +
     `<details><summary>What do these figures mean?</summary><dl class="def">
-      <dt>Weeks sealed</dt><dd>Number of weekly seals on the Base blockchain. Source: the blockchain and the files in the public repository.</dd>
-      <dt>Settled selections</dt><dd>Selections whose match has been played and whose score is known. Score sources: football-data.co.uk and OddsPapi; check them yourself with 🔍.</dd>
-      <dt>Result (€10 per selection)</dt><dd>Per selection €10 × (odds − 1) if won and −€10 if lost, added up. A notional amount, only used to compare weeks.</dd>
-      <dt>Return</dt><dd>The result divided by the total notional amount (€10 × number of settled selections).</dd>
-      <dt>Odds</dt><dd>The best odds at a Dutch-licensed bookmaker at the moment of sealing. The blockchain cannot prove those odds were actually available then.</dd>
-      <dt>Updated</dt><dd>This check was run on ${datum(nu, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (Amsterdam time).</dd>
+      <dt>Weeks sealed</dt><dd>Number of weekly seals on the Base blockchain, including weeks that are still encrypted.</dd>
+      <dt>Settled selections</dt><dd>Selections whose match has been played and whose score is known (sources: football-data.co.uk and OddsPapi).</dd>
+      <dt>Hit rate</dt><dd>Share of settled selections that won.</dd>
+      <dt>Break-even wins</dt><dd>How many wins would have given a result of exactly €0 at these odds (the sum of 1 ÷ odds). More actual wins than this means a positive result.</dd>
+      <dt>Result (€10 each)</dt><dd>Per selection €10 × (odds − 1) if won and −€10 if lost, added up. A notional amount.</dd>
+      <dt>Return</dt><dd>The result divided by the total notional amount.</dd>
+      <dt>Largest drop</dt><dd>The biggest fall of the cumulative result from a high point to a later low point.</dd>
+      <dt>Range from chance alone</dt><dd>If every selection won exactly as often as its odds imply (no edge), 95% of possible results would fall inside the grey band.</dd>
+      <dt>Updated</dt><dd>Loaded on ${fmtDate(Date.now(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (Amsterdam time) from the public files that <a href="verify.html">Verify</a> checks.</dd>
     </dl></details>`;
 
-  const gaten = o.gaten.map((g) => `<div class="banner bad" style="margin-top:12px"><span>❌</span><div>No seal between ${esc(g.van)} and ${esc(g.tot)} (${g.weken} week(s)).</div></div>`).join("");
-  $("weeks").innerHTML = gaten + [...o.runs].reverse().map((r) => renderWeek(r)).join("");
-  for (const knop of document.querySelectorAll("[data-knoei]")) {
-    const run = o.runs.find((r) => r.run_nr === Number(knop.dataset.knoei));
-    knop.addEventListener("click", () => {
-      const paneel = $("knoei-" + run.run_nr);
-      paneel.hidden = !paneel.hidden;
-      knop.textContent = paneel.hidden ? "🧪 Try to tamper with it yourself" : "Close the test";
-      if (!paneel.hidden && !paneel.dataset.klaar) { paneel.dataset.klaar = "1"; knoeiProef(run, paneel); }
-    });
-  }
+  const pick = historyTable(all.slice());
+  const draw = () => { drawCumulative(cum); drawWeeks(d.weeks, pick); };
+  draw();
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
 
-  const adresLink = `${o.explorer}/address/${o.publisher}`;
-  const telling = o.chain.ok === true ? `Your browser just counted <b>${o.chain.aantal}</b> outgoing transactions: exactly one per week.`
-    : o.chain.ok === false ? `❌ Your browser counted ${o.chain.aantal} outgoing transactions, while there are ${o.chain.verwacht} weeks.`
-    : "";
-  $("zelf").innerHTML = `<b>What you can see for yourself, without this page</b>
-    <ol>
-      <li>Open the fixed address on <a href="${adresLink}" target="_blank" rel="noopener">Basescan ↗</a>, an
-        independent website that shows the blockchain. Every outgoing transaction ("SELF") is the seal of one week,
-        with a timestamp nobody can change. Basescan shows that time in UTC; Amsterdam is 1 hour ahead in winter and
-        2 hours in summer. ${telling}</li>
-      <li>Open a seal and compare the last 8 characters of <i>Input Data</i> with the fingerprint shown for that week above.</li>
-      <li>Compare the time of the seal with the kick-off of the matches, and look up a few scores with the 🔍.</li>
-      <li>Open a settled week and use <b>🧪 Try to tamper with it yourself</b>: change any selection and watch the fingerprint stop matching.</li>
-    </ol>
-    <b>What you cannot see with the naked eye</b>
-    <p style="margin:6px 0 0">That the fingerprint belongs to exactly <i>these</i> selections. That is mathematics (hashes),
-      which this page calculates for you. The page's code is public, and if you do not trust the page, anyone with
-      technical knowledge can run the same calculation: all files and the verification code are in
-      <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://", "")}</a>, and
-      <code>python verifier/verify.py .</code> runs the check on your own computer.</p>
-    <p style="margin:10px 0 0">The most convincing check is to <b>follow along</b>: every Friday a new seal appears here,
-      and a week later its contents. You can follow new seals via <a href="${REPO}/commits/main.atom" target="_blank" rel="noopener">RSS ↗</a>.
-      Publisher address: <code>${esc(o.publisher)}</code></p>`;
+  $("weekTableToggle").onclick = () => {
+    const box = $("weekTable"); box.hidden = !box.hidden;
+    $("weekTableToggle").textContent = box.hidden ? "Show as table" : "Hide table";
+    if (!box.hidden) box.replaceChildren(weekTable(d.weeks));
+  };
+  if (sealed.length) {
+    $("sealedPanel").hidden = false;
+    $("sealedList").replaceChildren(...sealed.map((w) => {
+      const li = h("li");
+      li.append(h("b", "🔒 Week of " + fmtDate(Date.parse(w.week + "T12:00:00Z"), { day: "numeric", month: "long" })),
+        ` · ${w.count} selections sealed on ${fmtDate(w.sealedAt, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, opens ${fmtDate(w.opensAt, { weekday: "short", day: "numeric", month: "short" })} · `);
+      const a = h("a", "view the seal ↗"); a.href = w.link; a.target = "_blank"; a.rel = "noopener"; li.append(a);
+      return li;
+    }));
+  }
 }
 
-// ---------------------------------------------------------------- tamper test
-// The visitor edits the sealed list; the browser recalculates the fingerprint and compares it with the code on
-// the blockchain. Only the real list matches.
-const KEUZES = { h2h: [["home", "home win"], ["draw", "draw"], ["away", "away win"]],
-                 totals: [["over", "over"], ["under", "under"]] };
-const nieuweSalt = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
+loadHistory(bron).then(renderAll).catch((e) => { $("tiles").replaceChildren(h("p", "Could not load the track record: " + e.message, "neg")); });
 
-function knoeiProef(run, paneel) {
-  const kopie = () => run.raw.map((p) => ({ ...p }));
-  let lijst = kopie(), teller = 0;
-  const doel = run.vingerafdruk;
-
-  paneel.innerHTML = `
-    <p>Change whatever you like below: enter a <b>different match</b>, change the pick or the odds, remove a
-      selection (a losing one, for example), add one or change the order. Your browser recalculates the fingerprint
-      straight away. Only the real list gives the code that has been on the blockchain since ${tijdstip(run.vastgelegd)}
-      Amsterdam time (${utc(run.vastgelegd)}).</p>
-    <div class="uitkomst" data-uitkomst></div>
-    <div class="krij kop"><span>Home</span><span>Away</span><span>Pick</span><span>Odds</span><span>Bookmaker</span><span></span></div>
-    <div data-rijen></div>
-    <p><button class="knop klein" data-toevoegen>+ Add a match</button>
-       <button class="knop klein" data-terug>↺ Reset everything</button></p>
-    <p class="hint">You cannot change the score here: it was not part of the seal, because it was only known after the
-      match. Check scores with the 🔍 in the table.</p>
-    <p class="hint">Couldn't you just search for another list with the same code? No: in practice no other list
-      produces exactly this code. Searching with all the computers in the world would take longer than the age of
-      the universe.</p>`;
-  const rijen = paneel.querySelector("[data-rijen]");
-  const uitkomst = paneel.querySelector("[data-uitkomst]");
-
-  async function herbereken() {
-    const mijn = ++teller;
-    const fp = await vingerafdrukVan(run.manifest, lijst);
-    if (mijn !== teller) return;                     // something changed again in the meantime
-    const past = fp === doel;
-    uitkomst.className = "uitkomst " + (past ? "ok" : "bad");
-    uitkomst.innerHTML = `Fingerprint of this list: <code>…${fp.slice(-8)}</code><br>
-      On the blockchain: <code>…${doel.slice(-8)}</code><br>
-      <b>${past ? "✅ Match: this is exactly the list that was sealed before the matches."
-                : "❌ No match: this list is not what was sealed. Changing it afterwards is always visible."}</b>`;
-  }
-
-  function teken() {
-    rijen.innerHTML = lijst.map((p, i) => {
-      const opties = (KEUZES[p.markt] || [[p.selectie, p.selectie]])
-        .map(([w, t]) => `<option value="${w}" ${String(p.selectie).toLowerCase() === w ? "selected" : ""}>${t}</option>`).join("");
-      return `<div class="krij" data-i="${i}">
-        <input data-v="thuis" value="${esc(p.thuis)}" aria-label="Home team">
-        <input data-v="uit" value="${esc(p.uit)}" aria-label="Away team">
-        <select data-v="selectie" aria-label="Pick">${opties}</select>
-        <input data-v="odd" value="${odd(p.odd)}" inputmode="decimal" aria-label="Odds">
-        <input data-v="bookmaker" value="${esc(p.bookmaker)}" aria-label="Bookmaker">
-        <span class="acties"><button class="knop klein" data-omhoog title="Move up">↑</button>
-          <button class="knop klein" data-weg title="Remove">✕</button></span></div>`;
-    }).join("");
-    herbereken();
-  }
-
-  rijen.addEventListener("input", (e) => {
-    const rij = e.target.closest("[data-i]"); if (!rij) return;
-    const p = lijst[Number(rij.dataset.i)], veld = e.target.dataset.v;
-    if (veld === "odd") {
-      const n = Number(e.target.value.replace(",", "."));
-      if (!Number.isFinite(n)) return;
-      p.odd = pyGetal(n);
-    } else p[veld] = e.target.value;
-    herbereken();
-  });
-  rijen.addEventListener("click", (e) => {
-    const rij = e.target.closest("[data-i]"); if (!rij) return;
-    const i = Number(rij.dataset.i);
-    if (e.target.matches("[data-weg]")) { lijst.splice(i, 1); teken(); }
-    if (e.target.matches("[data-omhoog]") && i > 0) { [lijst[i - 1], lijst[i]] = [lijst[i], lijst[i - 1]]; teken(); }
-  });
-  paneel.querySelector("[data-toevoegen]").addEventListener("click", () => {
-    const voorbeeld = lijst[0] || run.raw[0];
-    lijst.push({ ...voorbeeld, thuis: "", uit: "", selectie: "home", markt: "h2h", lijn: null, odd: new Num("2.0"), bookmaker: "",
-                 pick_id: "new-" + nieuweSalt().slice(0, 8), wedstrijd_key: "", salt: nieuweSalt() });
-    teken();
-  });
-  paneel.querySelector("[data-terug]").addEventListener("click", () => { lijst = kopie(); teken(); });
-  teken();
-}
-
-controleer(bron).then(render).catch((e) => {
-  $("banner").className = "banner bad";
-  $("banner").innerHTML = `<span>❌</span><div>The check could not be run<small>${esc(e.message)}</small></div>`;
-});
+// Background check of all seals; the badge links to the full check.
+controleer(bron).then((o) => {
+  const b = $("badge");
+  if (!o.ok) { b.className = "badge bad"; b.textContent = "❌ Something does not add up – see Verify →"; }
+  else if (o.chain.bereikbaar === false) { b.className = "badge warn"; b.textContent = `⚠️ Files check out, blockchain not reachable – Verify →`; }
+  else { b.className = "badge ok"; b.textContent = `✅ All ${o.runs.length} weeks verified on the blockchain – check it yourself →`; }
+}).catch(() => { $("badge").className = "badge warn"; $("badge").textContent = "⚠️ Could not run the check – Verify →"; });
 </script>
 </body>
 </html>
