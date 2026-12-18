@@ -35,6 +35,22 @@
     <div id="weekTable" hidden></div>
   </section>
 
+  <section class="panel">
+    <h3>Closing line value per week</h3>
+    <p class="sub2">How far the selected odds were above (blue) or below (red) the fair price just before kick-off, with the
+      margin removed. Positive on average is the first sign of a real edge, long before the result is meaningful.</p>
+    <div class="chart" id="clvChart"></div>
+  </section>
+
+  <section class="panel">
+    <h3>Breakdown</h3>
+    <p class="sub2"><b>n</b> selections · <b>Hit</b> hit rate · <b>Exp.</b> wins expected by the closing market ·
+      <b>B-even</b> wins needed to break even · <b>CLV</b> average closing line value. Groups with fewer than 30 selections
+      are shown in grey: too few to conclude anything.</p>
+    <div class="filters" id="dimTabs"></div>
+    <div class="tablewrap" id="breakdown"></div>
+  </section>
+
   <section class="panel" id="sealedPanel" hidden>
     <h3>Sealed weeks</h3>
     <p class="sub2">Already sealed on the blockchain, still encrypted. They appear here once they open.</p>
@@ -144,63 +160,111 @@ function drawCumulative(cum) {
   for (const ev of ["pointerleave", "blur"]) hit.addEventListener(ev, () => { hideTip(); cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
 }
 
-// ---------------------------------------------------------------- weekly bars
-function drawWeeks(weeks, onPick) {
-  const box = $("weekChart"); box.replaceChildren();
+// ---------------------------------------------------------------- bar chart (one bar per week)
+// items: [{ label, value (number or null = sealed/unknown), sealed, tip: [[value, label], …], onClick }]
+function drawBars(boxId, items, fmtAxis, fmtLabel, minTop) {
+  const box = $(boxId); box.replaceChildren();
   const W = box.clientWidth, H = 200, m = { l: 56, r: 12, t: 22, b: 30 };
-  const data = weeks.map((w) => ({ w, s: summarize(w.picks) }));
-  const vals = data.filter((d) => !d.w.sealed).map((d) => d.s.result);
-  const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals, 10), 4);
+  const vals = items.filter((d) => d.value !== null).map((d) => d.value);
+  const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals, minTop), 4);
   const y0 = ticks[0], y1 = ticks[ticks.length - 1];
   const y = (v) => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
-  const slot = (W - m.l - m.r) / data.length, bw = Math.min(24, slot * 0.6);
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Result per week" }, box);
+  const slot = (W - m.l - m.r) / items.length, bw = Math.min(24, slot * 0.6);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": boxId }, box);
   for (const t of ticks) {
     el("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t === 0 ? AXIS : GRID }, svg);
-    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = (t < 0 ? "−€" : "€") + Math.abs(t);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, svg).textContent = fmtAxis(t);
   }
-  const labelEvery = Math.ceil(data.length / Math.max(1, Math.floor((W - m.l - m.r) / 64)));
-  data.forEach((d, k) => {
+  const labelEvery = Math.ceil(items.length / Math.max(1, Math.floor((W - m.l - m.r) / 64)));
+  items.forEach((d, k) => {
     const cx = m.l + slot * (k + 0.5);
-    if (k % labelEvery === 0) el("text", { x: cx, y: H - 8, "text-anchor": "middle" }, svg).textContent = shortDay(Date.parse(d.w.week + "T12:00:00Z"));
-    const g = el("g", { tabindex: 0, style: "cursor:pointer" }, svg);
+    if (k % labelEvery === 0) el("text", { x: cx, y: H - 8, "text-anchor": "middle" }, svg).textContent = d.label;
+    const g = el("g", { tabindex: 0, style: d.onClick ? "cursor:pointer" : "" }, svg);
     el("rect", { x: cx - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, fill: "transparent" }, g);   // hit area
-    if (d.w.sealed) {
+    if (d.value === null) {
       el("rect", { x: cx - bw / 2, y: y(0) - 26, width: bw, height: 26, rx: 4, fill: "none", stroke: AXIS, "stroke-dasharray": "3 3" }, g);
-      el("text", { x: cx, y: y(0) - 32, "text-anchor": "middle" }, g).textContent = "🔒";
+      el("text", { x: cx, y: y(0) - 32, "text-anchor": "middle" }, g).textContent = d.sealed ? "🔒" : "–";
     } else {
-      const v = d.s.result, top = y(Math.max(v, 0)), bot = y(Math.min(v, 0)), hgt = Math.max(1, bot - top), r = Math.min(4, hgt);
+      const v = d.value, top = y(Math.max(v, 0)), bot = y(Math.min(v, 0)), hgt = Math.max(1, bot - top), r = Math.min(4, hgt);
       const xL = cx - bw / 2, xR = cx + bw / 2;
       const path = v >= 0
         ? `M${xL},${bot} V${top + r} Q${xL},${top} ${xL + r},${top} H${xR - r} Q${xR},${top} ${xR},${top + r} V${bot} Z`
         : `M${xL},${top} V${bot - r} Q${xL},${bot} ${xL + r},${bot} H${xR - r} Q${xR},${bot} ${xR},${bot - r} V${top} Z`;
       el("path", { d: path, fill: v >= 0 ? BLUE : RED }, g);
-      if (data.length <= 12) {
+      if (items.length <= 12) {
         const t = el("text", { x: cx, y: v >= 0 ? top - 6 : bot + 14, "text-anchor": "middle" }, g);
-        t.style.fill = "#191919"; t.textContent = eur(v);
+        t.style.fill = "#191919"; t.textContent = fmtLabel(v);
       }
     }
-    const show = () => showTip(box, cx * box.clientWidth / W, (d.w.sealed ? y(0) - 26 : y(Math.max(d.s.result, 0))) * box.clientHeight / H,
-      d.w.sealed ? [["Sealed", "week of " + shortDay(Date.parse(d.w.week + "T12:00:00Z"))], [fmtDate(d.w.opensAt, { day: "numeric", month: "short" }), "opens"]]
-                 : [[eur(d.s.result), "week of " + shortDay(Date.parse(d.w.week + "T12:00:00Z"))], [`${d.s.won} won · ${d.s.lost} lost`, pct(d.s.ret)]]);
+    const show = () => showTip(box, cx * box.clientWidth / W, (d.value === null ? y(0) - 26 : y(Math.max(d.value, 0))) * box.clientHeight / H, d.tip);
     g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
     g.addEventListener("pointerleave", hideTip); g.addEventListener("blur", hideTip);
-    g.addEventListener("click", () => { if (!d.w.sealed) onPick(d.w.week); });
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" && !d.w.sealed) onPick(d.w.week); });
+    if (d.onClick) { g.addEventListener("click", d.onClick); g.addEventListener("keydown", (e) => { if (e.key === "Enter") d.onClick(); }); }
   });
+}
+
+const weekLabel = (w) => shortDay(Date.parse(w.week + "T12:00:00Z"));
+function drawWeeks(weeks, onPick) {
+  drawBars("weekChart", weeks.map((w) => {
+    const s = summarize(w.picks);
+    return w.sealed
+      ? { label: weekLabel(w), value: null, sealed: true, tip: [["Sealed", "week of " + weekLabel(w)], [fmtDate(w.opensAt, { day: "numeric", month: "short" }), "opens"]] }
+      : { label: weekLabel(w), value: s.result, tip: [[eur(s.result), "week of " + weekLabel(w)], [`${s.won} won · ${s.lost} lost`, pct(s.ret)]], onClick: () => onPick(w.week) };
+  }), (t) => (t < 0 ? "−€" : "€") + Math.abs(t), eur, 10);
+}
+function drawClv(weeks, onPick) {
+  drawBars("clvChart", weeks.map((w) => {
+    const s = summarize(w.picks);
+    if (w.sealed || s.clv === null) return { label: weekLabel(w), value: null, sealed: w.sealed,
+      tip: [[w.sealed ? "Sealed" : "Not known yet", "week of " + weekLabel(w)]] };
+    return { label: weekLabel(w), value: s.clv * 100, onClick: () => onPick(w.week),
+      tip: [[pct(s.clv), "average CLV, week of " + weekLabel(w)], [`${s.nClv} of ${s.n}`, "selections with a closing price"],
+            [`${s.wonClv} won`, `closing market expected ${s.expWins.toLocaleString(LOC, { maximumFractionDigits: 1 })}`]] };
+  }), (t) => (t > 0 ? "+" : t < 0 ? "−" : "") + Math.abs(t) + "%", (v) => pct(v / 100), 2);
+}
+
+// ---------------------------------------------------------------- breakdown by dimension
+const DIMS = [["league", "Competition"], ["type", "Selection type"], ["band", "Odds range"], ["bookmaker", "Bookmaker"]];
+function breakdown(all) {
+  let dim = "league";
+  const tabs = DIMS.map(([k, label]) => {
+    const b = h("button", label, "knop klein"); b.dataset.dim = k;
+    b.addEventListener("click", () => { dim = k; render(); }); return b;
+  });
+  $("dimTabs").replaceChildren(...tabs);
+  function render() {
+    for (const b of tabs) b.style.fontWeight = b.dataset.dim === dim ? "700" : "400";
+    const groups = new Map();
+    for (const p of all) { if (!groups.has(p[dim])) groups.set(p[dim], []); groups.get(p[dim]).push(p); }
+    const rows = [...groups].map(([g, ps]) => [g, summarize(ps)]).filter(([, s]) => s.n).sort((a, b) => b[1].n - a[1].n);
+    const t = h("table"); const hr = t.createTHead().insertRow();
+    for (const [c, num] of [[DIMS.find(([k]) => k === dim)[1], 0], ["n", 1], ["Won", 1], ["Hit", 1],
+      ["Exp.", 1], ["B-even", 1], ["Result", 1], ["Return", 1], ["CLV", 1]]) hr.append(h("th", c, num ? "num" : ""));
+    const tb = t.createTBody();
+    const f1 = (x) => x === null ? "–" : x.toLocaleString(LOC, { maximumFractionDigits: 1 });
+    for (const [g, s] of rows) {
+      const r = tb.insertRow(); if (s.n < 30) r.style.color = INK2;
+      r.append(h("td", g));
+      for (const v of [String(s.n), String(s.won), pct(s.hitRate).replace("+", ""), f1(s.expWins), f1(s.breakEven)]) r.append(h("td", v, "num"));
+      r.append(h("td", eur(s.result), "num " + (s.n >= 30 ? (s.result > 0 ? "pos" : s.result < 0 ? "neg" : "") : "")));
+      r.append(h("td", pct(s.ret), "num")); r.append(h("td", pct(s.clv), "num"));
+    }
+    $("breakdown").replaceChildren(t);
+  }
+  render();
 }
 
 function weekTable(weeks) {
   const rows = weeks.filter((w) => !w.sealed).map((w) => ({ w, s: summarize(w.picks) }));
   const t = h("table"); const thead = t.createTHead().insertRow();
-  for (const c of ["Week", "Selections", "Won", "Lost", "Result", "Return", ""]) { const th = h("th", c); if (["Selections", "Won", "Lost", "Result", "Return"].includes(c)) th.className = "num"; thead.append(th); }
+  for (const c of ["Week", "Selections", "Won", "Lost", "Result", "Return", "Avg CLV", ""]) { const th = h("th", c); if (["Selections", "Won", "Lost", "Result", "Return", "Avg CLV"].includes(c)) th.className = "num"; thead.append(th); }
   const tb = t.createTBody();
   for (const { w, s } of rows) {
     const r = tb.insertRow();
     r.append(h("td", fmtDate(Date.parse(w.week + "T12:00:00Z"), { day: "numeric", month: "short", year: "numeric" })));
     for (const v of [s.n, s.won, s.lost]) r.append(h("td", String(v), "num"));
     r.append(h("td", eur(s.result), "num " + (s.result > 0 ? "pos" : s.result < 0 ? "neg" : "")));
-    r.append(h("td", pct(s.ret), "num"));
+    r.append(h("td", pct(s.ret), "num")); r.append(h("td", pct(s.clv), "num"));
     const td = h("td"); const a = h("a", "verify →"); a.href = `verify.html#week-${w.week}`; td.append(a); r.append(td);
   }
   const wrap = h("div", undefined, "tablewrap"); wrap.append(t); return wrap;
@@ -250,16 +314,18 @@ function historyTable(all) {
       const ko = two(fmtDate(p.kickoff, { weekday: "short", day: "numeric", month: "short" }), fmtDate(p.kickoff, { hour: "2-digit", minute: "2-digit" }));
       ko.style.whiteSpace = "nowrap"; r.append(ko);
       r.append(two(`${p.thuis} – ${p.uit}`, p.league)); r.append(two(p.text, p.bookmaker));
-      r.append(h("td", odds(p.odd), "num")); r.append(h("td", p.uitslag ?? "–", "num"));
+      const od = h("td", odds(p.odd), "num");
+      if (p.slotkoers) od.append(h("span", `close ${odds(p.slotkoers)} · CLV ${pct(p.clv_eerlijk)}`, "sub"));
+      r.append(od); r.append(h("td", p.uitslag ?? "–", "num"));
       const oc = h("td"); oc.append(h("span", p.won ? "won" : p.settled ? "lost" : p.status, "tag " + (p.won ? "w" : p.settled ? "l" : "o"))); r.append(oc);
       r.append(h("td", p.settled ? eur(p.winst_eur) : "–", "num " + (p.winst_eur > 0 ? "pos" : p.winst_eur < 0 ? "neg" : "")));
       const vt = h("td"); const a = h("a", "verify"); a.href = `verify.html#week-${p.week}`; vt.append(a); r.append(vt);
     }
   }
   $("csv").onclick = () => {
-    const head = ["week", "kickoff_utc", "competition", "home", "away", "selection", "bookmaker", "odds", "score", "outcome", "result_eur"];
+    const head = ["week", "kickoff_utc", "competition", "home", "away", "selection", "bookmaker", "odds", "closing_odds", "clv_fair", "score", "outcome", "result_eur"];
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const lines = [head.join(","), ...shown.map((p) => [p.week, p.aftrap_utc, p.league, p.thuis, p.uit, p.text, p.bookmaker, p.odd, p.uitslag,
+    const lines = [head.join(","), ...shown.map((p) => [p.week, p.aftrap_utc, p.league, p.thuis, p.uit, p.text, p.bookmaker, p.odd, p.slotkoers, p.clv_eerlijk, p.uitslag,
       p.won ? "won" : p.settled ? "lost" : p.status, p.winst_eur].map(q).join(","))];
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
     a.download = "bet-agent-selections.csv"; a.click(); URL.revokeObjectURL(a.href);
@@ -280,8 +346,10 @@ function renderAll(d) {
     tile("Won / lost", `${s.won} / ${s.lost}`),
     tile("Hit rate", s.hitRate === null ? "–" : pct(s.hitRate).replace("+", "")),
     tile("Break-even wins", s.n ? s.breakEven.toLocaleString(LOC, { maximumFractionDigits: 1 }) : "–"),
+    tile("Expected wins (closing)", s.expWins === null ? "–" : s.expWins.toLocaleString(LOC, { maximumFractionDigits: 1 })),
     tile("Result (€10 each)", s.n ? eur(s.result) : "–", s.result > 0 ? "pos" : s.result < 0 ? "neg" : ""),
     tile("Return", pct(s.ret), s.result > 0 ? "pos" : s.result < 0 ? "neg" : ""),
+    tile("Average CLV", pct(s.clv), s.clv > 0 ? "pos" : s.clv < 0 ? "neg" : ""),
     tile("Largest drop", s.n ? eur(-cum.maxDrawdown) : "–"),
   ].join("");
   $("note").innerHTML = (open.length < 10 ? `<p>ℹ️ This is only ${open.length} settled week${open.length === 1 ? "" : "s"}. The figures
@@ -292,6 +360,9 @@ function renderAll(d) {
       <dt>Settled selections</dt><dd>Selections whose match has been played and whose score is known (sources: football-data.co.uk and OddsPapi).</dd>
       <dt>Hit rate</dt><dd>Share of settled selections that won.</dd>
       <dt>Break-even wins</dt><dd>How many wins would have given a result of exactly €0 at these odds (the sum of 1 ÷ odds). More actual wins than this means a positive result.</dd>
+      <dt>Expected wins (closing)</dt><dd>How many wins the sharp market expected just before kick-off, with its margin removed. More actual wins than this means the result was helped by luck; fewer means it was held back by luck.</dd>
+      <dt>Average CLV (closing line value)</dt><dd>Per selection: how far the selected odds were above the fair price just before kick-off (margin removed), averaged. Over many selections a positive CLV is the most reliable sign of a real edge; the result itself is much noisier.</dd>
+      <dt>Closing odds</dt><dd>The last price of a sharp international market before kick-off, published after the match. Unlike the selections, these are not sealed on the blockchain: you can compare them with any odds archive.</dd>
       <dt>Result (€10 each)</dt><dd>Per selection €10 × (odds − 1) if won and −€10 if lost, added up. A notional amount.</dd>
       <dt>Return</dt><dd>The result divided by the total notional amount.</dd>
       <dt>Largest drop</dt><dd>The biggest fall of the cumulative result from a high point to a later low point.</dd>
@@ -300,7 +371,8 @@ function renderAll(d) {
     </dl></details>`;
 
   const pick = historyTable(all.slice());
-  const draw = () => { drawCumulative(cum); drawWeeks(d.weeks, pick); };
+  const draw = () => { drawCumulative(cum); drawWeeks(d.weeks, pick); drawClv(d.weeks, pick); };
+  breakdown(all);
   draw();
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
 

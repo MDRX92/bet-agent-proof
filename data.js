@@ -59,8 +59,13 @@ export function summarize(picks) {
   const stake = s.reduce((a, p) => a + p.inzet_eur, 0);
   const result = Math.round(s.reduce((a, p) => a + p.winst_eur, 0) * 100) / 100;
   const breakEven = s.reduce((a, p) => a + 1 / p.odd, 0);   // wins needed at these odds for a result of 0
+  // Closing line: only selections with a known closing price count here.
+  const c = s.filter((p) => p.clv_eerlijk !== null && p.clv_eerlijk !== undefined);
+  const expWins = c.reduce((a, p) => a + (1 + p.clv_eerlijk) / p.odd, 0);   // wins the fair closing price expected
   return { n: s.length, won, lost: s.length - won, stake, result, ret: stake ? result / stake : null,
-           hitRate: s.length ? won / s.length : null, breakEven };
+           hitRate: s.length ? won / s.length : null, breakEven,
+           nClv: c.length, clv: c.length ? c.reduce((a, p) => a + p.clv_eerlijk, 0) / c.length : null,
+           expWins: c.length ? expWins : null, wonClv: c.filter((p) => p.won).length };
 }
 
 /**
