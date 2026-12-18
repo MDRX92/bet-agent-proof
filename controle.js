@@ -194,7 +194,7 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
     try {
       [man, ctText, ktText] = await Promise.all([
         get(`${entry.map}/manifest.json`).then(parseRaw), get(`${entry.map}/picks.enc`), get(`${entry.map}/key.tlock`)]);
-    } catch (e) { add("bestanden", false, `Bestanden ontbreken: ${e.message}`); continue; }
+    } catch (e) { add("bestanden", false, `Files missing: ${e.message}`); continue; }
     run.manifest = man;
     run.publicatie_utc = man.publicatie_utc;
     run.eerste_aftrap_utc = man.eerste_aftrap_utc;
@@ -206,17 +206,17 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
     const rh = hex(await runHash(man));
     const ketenOk = Number(man.run_nr) === i + 1 && (man.vorige_run_hash ?? null) === prevHash;
     add("keten", ketenOk, ketenOk
-      ? (i === 0 ? "Eerste week in de reeks" : `Sluit aan op de week van ${new Date(out.runs[i - 1].week + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "long" })}: er zit niets tussen`)
-      : "De reeks klopt niet: er is een week weggelaten, dubbel of achteraf aangepast");
+      ? (i === 0 ? "First week in the series" : `Follows directly on the week of ${new Date(out.runs[i - 1].week + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long" })}: nothing in between`)
+      : "The series is broken: a week was left out, duplicated or changed afterwards");
     prevHash = rh;
     run.vingerafdruk = rh;
-    if (methods[Number(man.methode_versie)] !== man.methode_hash) add("methode", false, "Onbekende methodeversie");
+    if (methods[Number(man.methode_versie)] !== man.methode_hash) add("methode", false, "Unknown method version");
 
     // 2. bestanden horen bij het manifest
     const ctOk = hex(await sha(enc.encode(ctText.trim()))) === man.ciphertext_sha256 &&
                  hex(await sha(enc.encode(ktText))) === man.key_tlock_sha256;
-    add("bestanden", ctOk, ctOk ? "Verzegelde bestanden zijn compleet en onveranderd"
-                                : "Verzegelde bestanden wijken af van wat is vastgelegd");
+    add("bestanden", ctOk, ctOk ? "Sealed files are complete and unchanged"
+                                : "Sealed files differ from what was recorded");
 
     // 3. blockchain
     let blockTime = null;
@@ -236,15 +236,15 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
           nonces.push(Number(man.anchor.nonce));
         }
         run.blockTime = blockTime;
-        add("chain", !!okTx, okTx ? "Zegel gevonden op de blockchain (Base), verstuurd door het vaste adres"
-                                 : "Zegel niet gevonden of klopt niet met de bestanden");
+        add("chain", !!okTx, okTx ? "Seal found on the blockchain (Base), sent from the fixed address"
+                                 : "Seal not found, or it does not match the files");
       } catch (e) {
         chainReachable = false;
         out.chain.fout = e.message;
       }
     }
     if (!chainReachable) {
-      add("chain", null, "De blockchain was vanuit je browser niet bereikbaar. Bekijk het zegel zelf via de link");
+      add("chain", null, "Your browser could not reach the blockchain. Check the seal yourself via the link");
     }
     const tijd = blockTime ?? ts(man.anchor?.blok_tijd ? new Date(Number(man.anchor.blok_tijd) * 1000).toISOString()
                                                       : man.aangemaakt_utc);
@@ -258,26 +258,26 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
     if (!res?.sleutel_hex) {
       run.verzegeld = true;
       const eerste = man.eerste_aftrap_utc ? ts(man.eerste_aftrap_utc) : null;
-      if (eerste) add("op_tijd", eerste > tijd, `Vastgelegd ${uren(eerste - tijd)} vóór de eerste wedstrijd`);
+      if (eerste) add("op_tijd", eerste > tijd, `Sealed ${uren(eerste - tijd)} before the first match`);
       continue;
     }
     let payload;
     try { payload = parseRaw(await decrypt(res.sleutel_hex, ctText, Number(man.run_nr))); }
-    catch { add("ongewijzigd", false, "Ontsleutelen mislukt: de sleutel of de inhoud klopt niet"); continue; }
+    catch { add("ongewijzigd", false, "Decryption failed: the key or the content is wrong"); continue; }
     const items = payload.picks;
     const root = hex(await merkleRoot(await Promise.all(items.map(leaf))));
     const rootOk = root === man.picks_root && items.length === Number(man.aantal_picks) &&
                    Number(payload.run_nr) === Number(man.run_nr) && payload.week === man.week;
-    add("ongewijzigd", rootOk, rootOk ? `Alle ${items.length} selecties zijn precies zoals vastgelegd`
-                                      : "De selecties wijken af van wat is vastgelegd");
+    add("ongewijzigd", rootOk, rootOk ? `All ${items.length} selections are exactly as sealed`
+                                      : "The selections differ from what was sealed");
     if (!rootOk) continue;
     run.raw = items;                                 // voor de knoei-demo op de pagina
 
     const eerste = Math.min(...items.map((p) => ts(p.aftrap_utc)));
     const teLaat = items.filter((p) => ts(p.aftrap_utc) <= tijd);
     add("op_tijd", teLaat.length === 0, teLaat.length === 0
-      ? `Vastgelegd ${uren(eerste - tijd)} vóór de eerste wedstrijd`
-      : `${teLaat.length} selectie(s) vastgelegd ná de aftrap: die tellen niet mee`);
+      ? `Sealed ${uren(eerste - tijd)} before the first match`
+      : `${teLaat.length} selection(s) sealed after kick-off: these do not count`);
 
     const rows = Object.fromEntries(res.picks.map((x) => [x.pick_id, x]));
     let winstOk = true, uitslagStrijdig = 0, w = { picks: 0, gewonnen: 0, verloren: 0, inzet: 0, winst: 0 };
@@ -302,9 +302,9 @@ export async function controleer(base, { fetchFn = fetch, rpc = null, now = Date
                status: x.status || "onbekend", uitslag: x.uitslag ?? null, winst: verwacht, telt, strijdig };
     });
     add("uitslag", uitslagStrijdig === 0, uitslagStrijdig === 0
-      ? "Gewonnen/verloren past bij de uitslag van elke wedstrijd"
-      : `Bij ${uitslagStrijdig} selectie(s) past gewonnen/verloren niet bij de uitslag`);
-    add("winst", winstOk, winstOk ? "Het resultaat per selectie klopt met de odd" : "Winst of odd in de resultaten klopt niet");
+      ? "Won/lost matches the final score of every match"
+      : `For ${uitslagStrijdig} selection(s), won/lost does not match the final score`);
+    add("winst", winstOk, winstOk ? "The result per selection matches the odds" : "Profit or odds in the results are wrong");
     run.results = w;
     for (const k of Object.keys(w)) out.totaal[k] += w[k];
   }
@@ -347,7 +347,7 @@ export function statusUitUitslag(p, uitslag) {
 
 function uren(ms) {
   const h = ms / 36e5;
-  if (h < 0) return "0 uur";
-  if (h < 48) return `${Math.round(h)} uur`;
-  return `${Math.round(h / 24)} dagen`;
+  if (h < 0) return "0 hours";
+  if (h < 48) return `${Math.round(h)} hours`;
+  return `${Math.round(h / 24)} days`;
 }

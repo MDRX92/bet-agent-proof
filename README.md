@@ -1,56 +1,59 @@
-# Bet-agent: verifieerbaar track record
+# Bet agent: verifiable track record
 
-Elke vrijdag berekent een statistisch model **precies 10 selecties voor voetbalwedstrijden** (beste odd bij een Nederlandse
-vergunninghouder). Deze repo bewijst dat de selecties **vóór de aftrap** zijn vastgelegd, dat **alle** selecties meetellen
-(ook de slechte weken), en welke **methodeversie** ze maakte, zonder dat de methode zelf openbaar is.
+Every Friday a statistical model produces **exactly 10 selections for football matches** (best odds at a
+Dutch-licensed bookmaker). This repository proves that the selections were recorded **before kick-off**, that
+**all** selections count (including the bad weeks), and which **method version** produced them, without making
+the method itself public.
 
-## Controleer het zelf: [mdrx92.github.io/bet-agent-proof](https://mdrx92.github.io/bet-agent-proof/)
+## Check it yourself: [mdrx92.github.io/bet-agent-proof](https://mdrx92.github.io/bet-agent-proof/)
 
-Op die pagina controleert je eigen browser alles hieronder: of de selecties vóór de wedstrijden zijn verzegeld, of er
-niets is veranderd en of alle weken meetellen. Daarbij een tabel per week met alle selecties, gewonnen en verloren.
-Geen technische kennis nodig.
+On that page your own browser checks everything below: whether the selections were sealed before the matches,
+whether anything was changed and whether every week counts. It also explains how the selections are made and
+shows a table per week with every selection, won and lost. No technical knowledge needed.
 
-## Publisher-adres
+## Publisher address
 
-Alle vastleggingen komen van dit ene adres op **Base** (chain-id 8453):
+All seals come from this single address on **Base** (chain id 8453):
 
 **`0x60627fDD6a796B5ab93158c0c83eA182756962Df`**
-([bekijk op Basescan](https://basescan.org/address/0x60627fDD6a796B5ab93158c0c83eA182756962Df))
+([view on Basescan](https://basescan.org/address/0x60627fDD6a796B5ab93158c0c83eA182756962Df))
 
-Het adres is aangekondigd op 6 december 2026, vóór de eerste vastlegging (vrijdag 11 december 2026). Het wordt
-nergens anders voor gebruikt: elke uitgaande transactie is een vastlegging van een run. Het adres staat ook in
-`publisher.json`, en de verifier controleert dat elke vastlegging door dit adres is verstuurd.
+The address was announced on 6 December 2026, before the first seal (Friday 11 December 2026). It is not used for
+anything else: every outgoing transaction is the seal of one run. The address is also in `publisher.json`, and the
+verifier checks that every seal was sent from it.
 
-## Hoe het werkt
+## How it works
 
-1. **Vastleggen (vrijdag, vóór de eerste aftrap).** De 10 selecties worden versleuteld (`runs/<nr>_<week>/picks.enc`).
-   Een hash van het manifest gaat in een transactie op **Base**, verstuurd door het publisher-adres in
-   `publisher.json`. Elke run bevat de hash van de vorige run, dus er kan geen week tussenuit of achteraf bij.
-2. **Automatisch openbaar na 1 week.** De sleutel staat in `key.tlock`, versleuteld met
-   [drand timelock](https://drand.love/docs/timelock-encryption/). Na het `publicatie_utc`-tijdstip kan iedereen
-   hem openen met de openbare drand-handtekening. De maker kan een slechte week dus niet achterhouden.
-3. **Resultaten.** Zodra alle wedstrijden van een week gespeeld en afgerekend zijn (meestal de vrijdag erna), staat in
-   `results/<week>.json` de sleutel, per selectie de uitslag en de winst bij **een fictief bedrag van € 10 per selectie**. `track_record.json` telt alles op. De uitslagen kun je zelf naslaan bij elke openbare bron.
+1. **Sealing (Friday, before the first kick-off).** The 10 selections are encrypted (`runs/<nr>_<week>/picks.enc`).
+   A hash of the manifest goes into a transaction on **Base**, sent from the publisher address in
+   `publisher.json`. Each run contains the hash of the previous run, so no week can be left out or added later.
+2. **Public automatically after 1 week.** The key is in `key.tlock`, encrypted with
+   [drand timelock](https://drand.love/docs/timelock-encryption/). After the `publicatie_utc` time anyone can open
+   it with the public drand signature. The publisher therefore cannot hold back a bad week.
+3. **Results.** Once all matches of a week have been played and settled (usually the following Friday),
+   `results/<week>.json` contains the key and, per selection, the score and the result for **a notional €10 per
+   selection**. `track_record.json` adds everything up. You can look up the scores at any public source.
 
-## Zelf controleren
+## Verify locally
 
 ```bash
 cd verifier
 pip install cryptography eth-abi eth-utils
 npm ci --prefix js          # timelock (tlock-js 0.9.0)
-python verify.py ..         # of: python verify.py .. --rpc <eigen Base-RPC>
+python verify.py ..         # or: python verify.py .. --rpc <your own Base RPC>
 ```
 
-De verifier controleert de hashketen, de transacties op Base (afzender, inhoud, tijdstip), dat het publisher-adres
-niets anders heeft verstuurd, dat elke selectie ná het vastleggen begon, of de winst per selectie klopt en of
-gewonnen/verloren past bij de uitslag.
+The verifier checks the hash chain, the transactions on Base (sender, content, time), that the publisher address
+sent nothing else, that every selection started after it was sealed, whether the result per selection is correct
+and whether won/lost matches the final score.
 
-## Wat dit wel en niet bewijst
+## What this does and does not prove
 
-- ✅ De selecties bestonden in deze vorm vóór de wedstrijd en zijn achteraf niet aangepast.
-- ✅ Er zijn geen weken of selecties weggelaten, en de publisher heeft geen extra versies vastgelegd.
-- ✅ Wanneer de methode veranderde (een nieuwe `methode_hash` in `publisher.json`).
-- ❌ Hoe de methode werkt (bewust privé), en dat er geen tweede, ongepubliceerde agent met een ander adres draait.
-- ❌ Dat de genoemde odd op dat moment bij de bookmaker beschikbaar was. Die odd staat wel vóór de aftrap vast.
+- ✅ The selections existed in this form before the match and were not changed afterwards.
+- ✅ No weeks or selections were left out, and the publisher did not seal any extra versions.
+- ✅ When the method changed (a new `methode_hash` in `publisher.json`).
+- ❌ How the method works (deliberately private), and that there is no second, unpublished agent on another address.
+- ❌ That the stated odds were available at the bookmaker at that moment. Those odds are, however, fixed before kick-off.
 
-Geen advies en geen voorspelling: dit is een papieren track record; resultaten uit het verleden zeggen niets over de toekomst. Wedden brengt risico's mee; speel bewust (18+).
+Not advice and not a prediction: this is a paper track record; past results say nothing about the future.
+Betting involves risk; 18+ only. Gamble responsibly.

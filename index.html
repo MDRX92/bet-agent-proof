@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bet-agent – controleerbaar track record</title>
-<meta name="description" content="Elke week 10 modelselecties voor voetbalwedstrijden, verzegeld vóór de wedstrijden. Controleer zelf dat niets achteraf is aangepast.">
+<title>Bet agent – verifiable track record</title>
+<meta name="description" content="Every week 10 model selections for football matches, sealed on the blockchain before kick-off. Check for yourself that nothing was changed afterwards.">
 <style>
   :root {
     --bg: #f6f5f1; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a64; --line: #e4e2da;
@@ -95,49 +95,99 @@
     .krij.kop { display: none; }
   }
   details { margin-top: 10px; } summary { cursor: pointer; color: var(--accent); }
+  .method { margin-top: 8px; }
+  .method .steps { margin-top: 0; }
+  .example { margin-top: 12px; background: #eef1f8; color: #2b3a67; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+  .compare .step b { font-size: 16px; }
+  .caveat { margin-top: 12px; background: var(--warn-bg); color: #5c4300; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+  .caveat ul { margin: 6px 0 0; padding-left: 20px; } .caveat li { margin: 4px 0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Bet-agent: controleerbaar track record</h1>
-  <p class="lead">Elke vrijdag berekent een statistisch model 10 selecties voor voetbalwedstrijden. Die worden
-    verzegeld vóórdat de wedstrijden beginnen. Op deze pagina rekent je eigen browser na dat er achteraf niets
-    is veranderd en dat álle weken meetellen, ook de slechte.</p>
+  <h1>Bet agent: verifiable track record</h1>
+  <p class="lead">Every Friday a statistical model produces 10 selections for football matches. They are sealed
+    before the matches start. On this page your own browser checks that nothing was changed afterwards and that
+    <i>every</i> week counts, including the bad ones.</p>
 
-  <div id="banner" class="banner wait"><span>⏳</span><div>Bezig met controleren…<small>Je browser haalt de
-    bestanden en de blockchain-gegevens op en rekent alles zelf na.</small></div></div>
+  <section class="method">
+    <h2>How the 10 weekly selections are made</h2>
+    <div class="steps">
+      <div class="step"><b>1. Collect the prices</b><p>Every Friday morning the model collects the odds that
+        Dutch-licensed bookmakers offer for the coming week: some 150–200 matches in 15 European competitions,
+        on the match result and on over/under 2.5 goals.</p></div>
+      <div class="step"><b>2. Estimate a fair price</b><p>For each match the model takes the odds of a sharp
+        international market, where professional bettors set the price and margins are small, and removes the
+        bookmaker margin. What is left is the best available estimate of the real probability. A few statistical
+        patterns, re-measured every week on several seasons of results, may adjust that estimate slightly, but
+        only when the deviation is statistically significant.</p></div>
+      <div class="step"><b>3. Select where the price is higher</b><p>Only odds that are clearly higher than that
+        fair price qualify. The 10 with the largest positive deviation become the selections of the week, with at
+        most two per match and never the same match twice. They are sealed before the first kick-off.</p></div>
+    </div>
+    <div class="example"><b>Made-up example.</b> After removing its margin, the sharp market prices a draw at 3.57,
+      which means a 28% probability. A Dutch bookmaker offers 3.80 for that draw: 6% above the fair price, so it can
+      become a selection. A bookmaker offering 3.40 would not qualify, even if you expect a draw.</div>
+
+    <h2>How is this different from picking matches yourself?</h2>
+    <div class="compare">
+      <div class="step"><b>The bookmaker's margin</b><p>The odds on all outcomes of a match always add up to more
+        than 100%. That difference is the bookmaker's margin. If you pick on knowledge or gut feeling, you pay that
+        margin on average, however well you know football.</p></div>
+      <div class="step"><b>Price, not prediction</b><p>The model does not ask "who will win?" but "is this price
+        higher than the probability?". A draw that happens 28% of the time can be a good price; a favourite that
+        wins 70% of the time can be a bad one.</p></div>
+      <div class="step"><b>Hundreds of prices</b><p>Comparing every price at every Dutch bookmaker with a fair
+        estimate, every week, is hardly feasible by hand. The model does it for all matches in scope.</p></div>
+      <div class="step"><b>Fixed rules</b><p>Same rules and the same amount per selection every week, and every
+        week is recorded. No favourite teams, no chasing losses, no leaving out a bad week.</p></div>
+    </div>
+    <div class="caveat"><b>What this does not mean</b>
+      <ul>
+        <li>The price deviations are small, a few percent. With 10 selections a week, chance dominates: expect losing
+          weeks and losing months.</li>
+        <li>Whether the deviation is real has not been shown yet. The first measure is whether prices tend to move in
+          the model's direction before kick-off; that only means something after about 10 weeks.</li>
+        <li>Odds can move after the selections are made, and bookmakers may limit accounts that keep taking such prices.</li>
+        <li>This is a paper track record, not advice and not an offer.</li>
+      </ul></div>
+  </section>
+
+  <h2>Verification</h2>
+  <div id="banner" class="banner wait"><span>⏳</span><div>Checking…<small>Your browser is fetching the files and
+    the blockchain data and recalculating everything itself.</small></div></div>
   <div class="tiles" id="tiles"></div>
   <div class="note" id="note"></div>
 
-  <h2>Hoe werkt het?</h2>
+  <h2>How does the seal work?</h2>
   <div class="steps">
-    <div class="step"><b>1. Verzegelen vóór de wedstrijden</b><p>Op vrijdag worden de 10 selecties versleuteld.
-      Een vingerafdruk ervan gaat op de blockchain: een openbaar register waarin niemand iets kan wijzigen of
-      terugdateren. Vergelijk het met een verzegelde envelop met een datumstempel.</p></div>
-    <div class="step"><b>2. Na een week gaat de envelop open</b><p>De sleutel wordt na een week automatisch
-      openbaar. Daarna kan iedereen de selecties lezen en zien dat ze precies passen bij de vingerafdruk van vóór
-      de wedstrijden.</p></div>
-    <div class="step"><b>3. Alles telt mee</b><p>Elke week verwijst naar de vorige, en alle zegels komen van één
-      vast adres. Een slechte week weglaten of achteraf een extra versie maken valt dus meteen op.</p></div>
+    <div class="step"><b>1. Sealed before the matches</b><p>On Friday the 10 selections are encrypted. A
+      fingerprint of them goes on the blockchain: a public register where nobody can change or backdate anything.
+      Think of a sealed envelope with a date stamp.</p></div>
+    <div class="step"><b>2. The envelope opens after a week</b><p>The key becomes public automatically after a week.
+      From then on anyone can read the selections and see that they match the fingerprint from before the
+      matches.</p></div>
+    <div class="step"><b>3. Everything counts</b><p>Each week refers to the previous one, and all seals come from one
+      fixed address. Leaving out a bad week or adding a second version afterwards is therefore immediately visible.</p></div>
   </div>
-  <details><summary>Kun je een verzegelde week niet raden door alle wedstrijden van dat weekend te proberen?</summary>
-    <p>Nee. Elke selectie krijgt bij het verzegelen een eigen geheime, willekeurige code. Die komt pas vrij als de
-      envelop opengaat. Zonder die code levert proberen niets op.</p></details>
+  <details><summary>Can't you guess a sealed week by trying all matches of that weekend?</summary>
+    <p>No. Every selection gets its own secret random code when it is sealed. That code is only released when the
+      envelope opens. Without it, guessing gets you nowhere.</p></details>
 
-  <h2>Per week</h2>
+  <h2>Week by week</h2>
   <div id="weeks"></div>
 
-  <h2>Zelf nagaan</h2>
+  <h2>Check it yourself</h2>
   <div class="zelf" id="zelf"></div>
 
   <footer>
-    Papieren track record: elke selectie telt met een fictief bedrag van € 10. Dit is geen advies, geen aanbod
-    en geen voorspelling: resultaten uit het verleden zeggen niets over de toekomst. Wedden brengt risico's mee;
-    alleen voor 18+. Speel bewust.
-    <details><summary>Wat deze controle niet bewijst</summary>
-      <p>Hoe de methode werkt (die blijft bewust privé), dat er geen tweede programma op een ander adres draait,
-        en dat de genoemde odd op dat moment echt bij de bookmaker beschikbaar was. De uitslagen zelf komen niet
-        van de blockchain: controleer ze met de link 🔍 bij elke wedstrijd.</p>
+    Paper track record: every selection counts with a notional €10. This is not advice, not an offer and not a
+    prediction: past results say nothing about the future. Betting involves risk; 18+ only. Gamble responsibly.
+    <details><summary>What this check does not prove</summary>
+      <p>How the method works (it is deliberately kept private), that there is no second program running on another
+        address, and that the stated odds were actually available at the bookmaker at that moment. The final scores
+        themselves do not come from the blockchain: check them with the 🔍 link next to each match.</p>
     </details>
   </footer>
 </main>
@@ -149,63 +199,69 @@ const REPO = "https://github.com/MDRX92/bet-agent-proof";
 const bron = new URLSearchParams(location.search).get("bron") || "./";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LOC = "en-GB";
 const tz = { timeZone: "Europe/Amsterdam" };
-const datum = (t, opt) => new Date(t).toLocaleString("nl-NL", { ...tz, ...opt });
+const datum = (t, opt) => new Date(t).toLocaleString(LOC, { ...tz, ...opt });
 const dag = (t) => datum(t, { weekday: "short", day: "numeric", month: "short" });
 const tijdstip = (t) => datum(t, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const utc = (t) => new Date(t).toLocaleString("nl-NL", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }) + " UTC";
-const eur = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + "€ " + Math.abs(x).toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const pct = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
+const utc = (t) => new Date(t).toLocaleString(LOC, { timeZone: "UTC", hour: "2-digit", minute: "2-digit" }) + " UTC";
+const eur = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + "€" + Math.abs(x).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x * 100).toLocaleString(LOC, { maximumFractionDigits: 1 }) + "%";
+const odd = (x) => Number(x).toLocaleString(LOC, { minimumFractionDigits: 2 });
 const icon = (ok) => (ok === true ? "✅" : ok === false ? "❌" : "⚠️");
+const LEAGUES = { CL: "Champions League", EL: "Europa League", ECL: "Conference League", E0: "Premier League",
+  SP1: "La Liga", I1: "Serie A", D1: "Bundesliga", F1: "Ligue 1", N1: "Eredivisie", I2: "Serie B",
+  AUT: "Austrian Bundesliga", SWZ: "Swiss Super League", SC0: "Scottish Premiership", E2: "League One", E3: "League Two" };
+const STATUS = { gewonnen: "won", verloren: "lost", void: "void", open: "open", onbekend: "unknown" };
 
 function pickTekst(p) {
   const s = String(p.selectie).toLowerCase();
-  if (p.markt === "h2h") return s === "home" ? `${p.thuis} wint` : s === "away" ? `${p.uit} wint` : "Gelijkspel";
+  if (p.markt === "h2h") return s === "home" ? `${p.thuis} to win` : s === "away" ? `${p.uit} to win` : "Draw";
   if (p.markt === "totals") {
-    const l = Number(p.lijn).toLocaleString("nl-NL");
-    return s === "over" ? `Meer dan ${l} goals` : `Minder dan ${l} goals`;
+    const l = Number(p.lijn).toLocaleString(LOC);
+    return s === "over" ? `Over ${l} goals` : `Under ${l} goals`;
   }
   return `${p.markt}: ${p.selectie}`;
 }
 
 function zoekLink(p) {
-  const q = `${p.thuis} ${p.uit} uitslag ${datum(Date.parse(p.aftrap_utc), { day: "numeric", month: "long", year: "numeric" })}`;
+  const q = `${p.thuis} ${p.uit} score ${datum(Date.parse(p.aftrap_utc), { day: "numeric", month: "long", year: "numeric" })}`;
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }
 
-function renderWeek(r, explorer) {
-  const weekTitel = `Week van ${datum(Date.parse(r.week + "T12:00:00Z"), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
+function renderWeek(r) {
+  const weekTitel = `Week of ${datum(Date.parse(r.week + "T12:00:00Z"), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const res = r.results;
   const kop = res
-    ? `<span class="res ${res.winst >= 0 ? "pos" : "neg"}">${res.gewonnen} gewonnen · ${res.verloren} verloren · ${eur(res.winst)} (${pct(res.winst / res.inzet)})</span>`
-    : `<span class="res">🔒 Verzegeld</span>`;
+    ? `<span class="res ${res.winst >= 0 ? "pos" : "neg"}">${res.gewonnen} won · ${res.verloren} lost · ${eur(res.winst)} (${pct(res.winst / res.inzet)})</span>`
+    : `<span class="res">🔒 Sealed</span>`;
   const checks = r.checks.map((c) => `<li><span class="ic">${icon(c.ok)}</span><span>${esc(c.tekst)}</span></li>`).join("");
-  const zegel = r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">bekijk het zegel op de blockchain ↗</a>` : "";
-  const meta = `<div class="meta">Verzegeld op ${tijdstip(r.vastgelegd)} (${utc(r.vastgelegd)} op Basescan)${zegel ? " · " + zegel : ""} · methodeversie ${r.methode_versie}</div>`;
-  const vinger = r.vingerafdruk && r.link ? `<div class="vinger"><b>Zelf vergelijken:</b> open
-    <a href="${esc(r.link)}" target="_blank" rel="noopener">dit zegel op Basescan ↗</a>, klik op <i>Click to show more</i>
-    en kijk bij <i>Input Data</i>. De code eindigt op <code>${esc(r.vingerafdruk.slice(-8))}</code>: de vingerafdruk van
-    de bestanden van deze week.</div>` : "";
+  const zegel = r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">view the seal on the blockchain ↗</a>` : "";
+  const meta = `<div class="meta">Sealed on ${tijdstip(r.vastgelegd)} Amsterdam time (${utc(r.vastgelegd)} on Basescan)${zegel ? " · " + zegel : ""} · method version ${r.methode_versie}</div>`;
+  const vinger = r.vingerafdruk && r.link ? `<div class="vinger"><b>Compare it yourself:</b> open
+    <a href="${esc(r.link)}" target="_blank" rel="noopener">this seal on Basescan ↗</a>, click <i>Click to show more</i>
+    and look at <i>Input Data</i>. The code ends in <code>${esc(r.vingerafdruk.slice(-8))}</code>: the fingerprint of
+    this week's files.</div>` : "";
   let body = "";
   if (r.verzegeld) {
-    body = `<div class="sealed">De 10 selecties van deze week zijn al vastgelegd, maar nog versleuteld. De envelop gaat
-      automatisch open op <b>${tijdstip(Date.parse(r.publicatie_utc))}</b>, of eerder zodra alle wedstrijden zijn
-      gespeeld en afgerekend.</div>`;
+    body = `<div class="sealed">This week's 10 selections have already been sealed but are still encrypted. The envelope
+      opens automatically on <b>${tijdstip(Date.parse(r.publicatie_utc))}</b>, or earlier once all matches have been
+      played and settled.</div>`;
   } else if (r.picks) {
     const rows = r.picks.map((p) => {
-      const st = p.status === "gewonnen" ? `<span class="tag w">gewonnen</span>` : p.status === "verloren"
-        ? `<span class="tag l">verloren</span>` : `<span class="tag o">${esc(p.status)}</span>`;
+      const st = p.status === "gewonnen" ? `<span class="tag w">won</span>` : p.status === "verloren"
+        ? `<span class="tag l">lost</span>` : `<span class="tag o">${esc(STATUS[p.status] || p.status)}</span>`;
       return `<tr class="${p.strijdig ? "strijdig" : ""}">
-        <td>${esc(p.thuis)} – ${esc(p.uit)}<span class="sub">${esc(p.competitie_naam)} · ${dag(Date.parse(p.aftrap_utc))} ${datum(Date.parse(p.aftrap_utc), { hour: "2-digit", minute: "2-digit" })}</span></td>
+        <td>${esc(p.thuis)} – ${esc(p.uit)}<span class="sub">${esc(LEAGUES[p.competitie] || p.competitie_naam)} · ${dag(Date.parse(p.aftrap_utc))} ${datum(Date.parse(p.aftrap_utc), { hour: "2-digit", minute: "2-digit" })}</span></td>
         <td>${esc(pickTekst(p))}<span class="sub">${esc(p.bookmaker)}</span></td>
-        <td class="num">${p.odd.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}</td>
-        <td class="num">${esc(p.uitslag ?? "–")} <a href="${zoekLink(p)}" target="_blank" rel="noopener" title="Uitslag zelf opzoeken">🔍</a></td>
+        <td class="num">${odd(p.odd)}</td>
+        <td class="num">${esc(p.uitslag ?? "–")} <a href="${zoekLink(p)}" target="_blank" rel="noopener" title="Look up the score yourself">🔍</a></td>
         <td>${st}</td>
-        <td class="num ${p.winst > 0 ? "pos" : p.winst < 0 ? "neg" : ""}">${p.telt ? eur(p.winst) : "telt niet"}</td></tr>`;
+        <td class="num ${p.winst > 0 ? "pos" : p.winst < 0 ? "neg" : ""}">${p.telt ? eur(p.winst) : "not counted"}</td></tr>`;
     }).join("");
-    body = `<div class="tablewrap"><table><thead><tr><th>Wedstrijd</th><th>Selectie</th><th class="num">Odd</th>
-      <th class="num">Uitslag</th><th></th><th class="num">Resultaat (€ 10)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    if (r.raw) body += `<div class="knoei"><button class="knop" data-knoei="${r.run_nr}">🧪 Probeer zelf te knoeien</button>
+    body = `<div class="tablewrap"><table><thead><tr><th>Match</th><th>Selection</th><th class="num">Odds</th>
+      <th class="num">Score</th><th></th><th class="num">Result (€10)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    if (r.raw) body += `<div class="knoei"><button class="knop" data-knoei="${r.run_nr}">🧪 Try to tamper with it yourself</button>
       <div class="knoeipaneel" id="knoei-${r.run_nr}" hidden></div></div>`;
   }
   return `<section class="week"><header><h3>${weekTitel}</h3>${kop}</header><ul class="checks">${checks}</ul>${meta}${vinger}${body}</section>`;
@@ -215,84 +271,85 @@ function render(o) {
   const t = o.totaal;
   const verzegeld = o.runs.filter((r) => r.verzegeld).length;
   const onbereikbaar = o.chain.bereikbaar === false;
-  let cls = "ok", tekst = "Alles klopt", sub = `Zojuist gecontroleerd in je eigen browser: ${o.runs.length} weken, geen enkele week overgeslagen of aangepast.`;
-  if (!o.ok) { cls = "bad"; tekst = "Er klopt iets niet"; sub = "Zie de ❌ bij de weken hieronder."; }
+  let cls = "ok", tekst = "Everything checks out",
+      sub = `Just checked in your own browser: ${o.runs.length} weeks, no week skipped or changed.`;
+  if (!o.ok) { cls = "bad"; tekst = "Something does not add up"; sub = "See the ❌ in the weeks below."; }
   else if (onbereikbaar) {
-    cls = "warn"; tekst = "Bestanden kloppen, blockchain niet gecontroleerd";
-    sub = "Je browser kon de blockchain niet bereiken (bijv. door een adblocker of netwerkfilter). Probeer het opnieuw, of bekijk de zegels zelf via de links.";
+    cls = "warn"; tekst = "Files check out, blockchain not checked";
+    sub = "Your browser could not reach the blockchain (for example because of an ad blocker or network filter). Try again, or check the seals yourself via the links.";
   }
   $("banner").className = "banner " + cls;
   $("banner").innerHTML = `<span>${cls === "ok" ? "✅" : cls === "bad" ? "❌" : "⚠️"}</span><div>${tekst}<small>${esc(sub)}</small></div>`;
-  if (o.chain.ok === true) sub += "";
 
   $("tiles").innerHTML = [
-    ["Weken vastgelegd", `${o.runs.length}`],
-    ["Afgerekende selecties", `${t.picks}`],
-    ["Gewonnen / verloren", `${t.gewonnen} / ${t.verloren}`],
-    ["Resultaat (€ 10 per selectie)", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${eur(t.winst)}</span>` : "–"],
-    ["Rendement", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${pct(t.winst / t.inzet)}</span>` : "–"],
+    ["Weeks sealed", `${o.runs.length}`],
+    ["Settled selections", `${t.picks}`],
+    ["Won / lost", `${t.gewonnen} / ${t.verloren}`],
+    ["Result (€10 per selection)", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${eur(t.winst)}</span>` : "–"],
+    ["Return", t.inzet ? `<span class="${t.winst >= 0 ? "pos" : "neg"}">${pct(t.winst / t.inzet)}</span>` : "–"],
   ].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("") +
-  (verzegeld ? `<div class="tile"><div class="k">Nog verzegeld</div><div class="v">${verzegeld} week</div></div>` : "");
+  (verzegeld ? `<div class="tile"><div class="k">Still sealed</div><div class="v">${verzegeld} week${verzegeld > 1 ? "s" : ""}</div></div>` : "");
 
   const laatste = o.runs[o.runs.length - 1];
   const volgende = laatste ? Date.parse(laatste.week + "T12:00:00Z") + 7 * 864e5 : null;
   const telaat = volgende && Date.now() > volgende + 12 * 36e5;
   const weken = o.runs.filter((r) => r.results).length;
   const nu = new Date();
-  $("note").innerHTML = (volgende ? `<p>${telaat ? "⚠️ Het zegel van" : "📅 Volgende zegel verwacht:"} <b>${datum(volgende, { weekday: "long", day: "numeric", month: "long" })}</b>,
-      ${telaat ? "is nog niet gevonden. Een ontbrekende week blijft hier zichtbaar." : "in de ochtend, vóór de eerste wedstrijd."}</p>` : "") +
-    (weken < 10 ? `<p>ℹ️ Dit zijn nog maar ${weken} afgerekende ${weken === 1 ? "week" : "weken"}. Pas na ongeveer 10 weken
-      (± 100 selecties) zeggen deze cijfers statistisch iets; tot die tijd kan het resultaat net zo goed toeval zijn.</p>` : "") +
-    `<details><summary>Wat betekenen deze cijfers?</summary><dl class="def">
-      <dt>Weken vastgelegd</dt><dd>Aantal wekelijkse zegels op de blockchain Base. Bron: de blockchain en de bestanden in de openbare repo.</dd>
-      <dt>Afgerekende selecties</dt><dd>Selecties waarvan de wedstrijd is gespeeld en de uitslag bekend is. Bron uitslagen: football-data.co.uk en OddsPapi; zelf na te slaan met 🔍.</dd>
-      <dt>Resultaat (€ 10 per selectie)</dt><dd>Per selectie € 10 × (odd − 1) bij gewonnen en − € 10 bij verloren, opgeteld. Een fictief bedrag, alleen om weken te kunnen vergelijken.</dd>
-      <dt>Rendement</dt><dd>Het resultaat gedeeld door het totale fictieve bedrag (€ 10 × aantal afgerekende selecties).</dd>
-      <dt>Odd</dt><dd>De beste odd bij een Nederlandse vergunninghouder op het moment van verzegelen. Dat die odd toen echt beschikbaar was, kan de blockchain niet bewijzen.</dd>
-      <dt>Bijgewerkt</dt><dd>Deze controle is uitgevoerd op ${datum(nu, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}.</dd>
+  $("note").innerHTML = (volgende ? `<p>${telaat ? "⚠️ The seal for" : "📅 Next seal expected:"} <b>${datum(volgende, { weekday: "long", day: "numeric", month: "long" })}</b>
+      ${telaat ? "has not been found yet. A missing week stays visible here." : "in the morning, before the first match."}</p>` : "") +
+    (weken < 10 ? `<p>ℹ️ This is only ${weken} settled week${weken === 1 ? "" : "s"}. The figures only mean something
+      statistically after about 10 weeks (around 100 selections); until then the result may just as well be chance.</p>` : "") +
+    `<details><summary>What do these figures mean?</summary><dl class="def">
+      <dt>Weeks sealed</dt><dd>Number of weekly seals on the Base blockchain. Source: the blockchain and the files in the public repository.</dd>
+      <dt>Settled selections</dt><dd>Selections whose match has been played and whose score is known. Score sources: football-data.co.uk and OddsPapi; check them yourself with 🔍.</dd>
+      <dt>Result (€10 per selection)</dt><dd>Per selection €10 × (odds − 1) if won and −€10 if lost, added up. A notional amount, only used to compare weeks.</dd>
+      <dt>Return</dt><dd>The result divided by the total notional amount (€10 × number of settled selections).</dd>
+      <dt>Odds</dt><dd>The best odds at a Dutch-licensed bookmaker at the moment of sealing. The blockchain cannot prove those odds were actually available then.</dd>
+      <dt>Updated</dt><dd>This check was run on ${datum(nu, { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })} (Amsterdam time).</dd>
     </dl></details>`;
 
-  const gaten = o.gaten.map((g) => `<div class="banner bad" style="margin-top:12px"><span>❌</span><div>Geen zegel tussen ${esc(g.van)} en ${esc(g.tot)} (${g.weken} week/weken).</div></div>`).join("");
-  $("weeks").innerHTML = gaten + [...o.runs].reverse().map((r) => renderWeek(r, o.explorer)).join("");
+  const gaten = o.gaten.map((g) => `<div class="banner bad" style="margin-top:12px"><span>❌</span><div>No seal between ${esc(g.van)} and ${esc(g.tot)} (${g.weken} week(s)).</div></div>`).join("");
+  $("weeks").innerHTML = gaten + [...o.runs].reverse().map((r) => renderWeek(r)).join("");
   for (const knop of document.querySelectorAll("[data-knoei]")) {
     const run = o.runs.find((r) => r.run_nr === Number(knop.dataset.knoei));
     knop.addEventListener("click", () => {
       const paneel = $("knoei-" + run.run_nr);
       paneel.hidden = !paneel.hidden;
-      knop.textContent = paneel.hidden ? "🧪 Probeer zelf te knoeien" : "Sluit de proef";
+      knop.textContent = paneel.hidden ? "🧪 Try to tamper with it yourself" : "Close the test";
       if (!paneel.hidden && !paneel.dataset.klaar) { paneel.dataset.klaar = "1"; knoeiProef(run, paneel); }
     });
   }
 
   const adresLink = `${o.explorer}/address/${o.publisher}`;
-  const telling = o.chain.ok === true ? `Je browser telde zojuist <b>${o.chain.aantal}</b> verstuurde transacties: precies één per week.`
-    : o.chain.ok === false ? `❌ Je browser telde ${o.chain.aantal} verstuurde transacties, terwijl er ${o.chain.verwacht} weken zijn.`
+  const telling = o.chain.ok === true ? `Your browser just counted <b>${o.chain.aantal}</b> outgoing transactions: exactly one per week.`
+    : o.chain.ok === false ? `❌ Your browser counted ${o.chain.aantal} outgoing transactions, while there are ${o.chain.verwacht} weeks.`
     : "";
-  $("zelf").innerHTML = `<b>Wat je zelf kunt zien, zonder deze pagina</b>
+  $("zelf").innerHTML = `<b>What you can see for yourself, without this page</b>
     <ol>
-      <li>Open het vaste adres op <a href="${adresLink}" target="_blank" rel="noopener">Basescan ↗</a>, een
-        onafhankelijke website die de blockchain toont. Elke uitgaande transactie (“SELF”) is het zegel van één week,
-        met een tijdstip dat niemand kan aanpassen. Basescan toont die tijd in UTC: in Nederland is het in de winter
-        1 uur en in de zomer 2 uur later. ${telling}</li>
-      <li>Open een zegel en vergelijk de laatste 8 tekens bij <i>Input Data</i> met de vingerafdruk bij die week hierboven.</li>
-      <li>Vergelijk het tijdstip van het zegel met de aftrap van de wedstrijden, en zoek een paar uitslagen op met de 🔍.</li>
+      <li>Open the fixed address on <a href="${adresLink}" target="_blank" rel="noopener">Basescan ↗</a>, an
+        independent website that shows the blockchain. Every outgoing transaction ("SELF") is the seal of one week,
+        with a timestamp nobody can change. Basescan shows that time in UTC; Amsterdam is 1 hour ahead in winter and
+        2 hours in summer. ${telling}</li>
+      <li>Open a seal and compare the last 8 characters of <i>Input Data</i> with the fingerprint shown for that week above.</li>
+      <li>Compare the time of the seal with the kick-off of the matches, and look up a few scores with the 🔍.</li>
+      <li>Open a settled week and use <b>🧪 Try to tamper with it yourself</b>: change any selection and watch the fingerprint stop matching.</li>
     </ol>
-    <b>Wat je niet met het blote oog kunt zien</b>
-    <p style="margin:6px 0 0">Dat die vingerafdruk hoort bij precies déze selecties. Dat is wiskunde (hashes), die deze pagina
-      voor je uitrekent. De code van de pagina is openbaar, en wie de pagina niet vertrouwt, kan dezelfde berekening
-      laten doen door iemand met technische kennis: alle bestanden en de controlecode staan in
-      <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://", "")}</a>, en
-      <code>python verifier/verify.py .</code> doet de controle op een eigen computer.</p>
-    <p style="margin:10px 0 0">Het overtuigendst is <b>meekijken</b>: elke vrijdag verschijnt hier een nieuw zegel, en
-      een week later de inhoud. Nieuwe zegels kun je volgen via <a href="${REPO}/commits/main.atom" target="_blank" rel="noopener">RSS ↗</a>.
-      Adres van de maker: <code>${esc(o.publisher)}</code></p>`;
+    <b>What you cannot see with the naked eye</b>
+    <p style="margin:6px 0 0">That the fingerprint belongs to exactly <i>these</i> selections. That is mathematics (hashes),
+      which this page calculates for you. The page's code is public, and if you do not trust the page, anyone with
+      technical knowledge can run the same calculation: all files and the verification code are in
+      <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace("https://", "")}</a>, and
+      <code>python verifier/verify.py .</code> runs the check on your own computer.</p>
+    <p style="margin:10px 0 0">The most convincing check is to <b>follow along</b>: every Friday a new seal appears here,
+      and a week later its contents. You can follow new seals via <a href="${REPO}/commits/main.atom" target="_blank" rel="noopener">RSS ↗</a>.
+      Publisher address: <code>${esc(o.publisher)}</code></p>`;
 }
 
-// ---------------------------------------------------------------- knoei-proef
-// De bezoeker past de verzegelde lijst aan; de browser rekent de vingerafdruk opnieuw uit en vergelijkt hem met
-// de code die op de blockchain staat. Alleen de echte lijst past.
-const KEUZES = { h2h: [["home", "thuis wint"], ["draw", "gelijkspel"], ["away", "uit wint"]],
-                 totals: [["over", "meer goals"], ["under", "minder goals"]] };
+// ---------------------------------------------------------------- tamper test
+// The visitor edits the sealed list; the browser recalculates the fingerprint and compares it with the code on
+// the blockchain. Only the real list matches.
+const KEUZES = { h2h: [["home", "home win"], ["draw", "draw"], ["away", "away win"]],
+                 totals: [["over", "over"], ["under", "under"]] };
 const nieuweSalt = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 function knoeiProef(run, paneel) {
@@ -301,33 +358,33 @@ function knoeiProef(run, paneel) {
   const doel = run.vingerafdruk;
 
   paneel.innerHTML = `
-    <p>Verander hieronder wat je wilt: vul een <b>andere wedstrijd</b> in, verander de keuze of de odd, haal een
-      selectie weg (bijvoorbeeld een verliezer), voeg er een toe of verander de volgorde. Je browser rekent meteen de
-      vingerafdruk opnieuw uit. Alleen de echte lijst geeft de code die sinds ${tijdstip(run.vastgelegd)}
-      (${utc(run.vastgelegd)}) op de blockchain staat.</p>
+    <p>Change whatever you like below: enter a <b>different match</b>, change the pick or the odds, remove a
+      selection (a losing one, for example), add one or change the order. Your browser recalculates the fingerprint
+      straight away. Only the real list gives the code that has been on the blockchain since ${tijdstip(run.vastgelegd)}
+      Amsterdam time (${utc(run.vastgelegd)}).</p>
     <div class="uitkomst" data-uitkomst></div>
-    <div class="krij kop"><span>Thuis</span><span>Uit</span><span>Keuze</span><span>Odd</span><span>Bookmaker</span><span></span></div>
+    <div class="krij kop"><span>Home</span><span>Away</span><span>Pick</span><span>Odds</span><span>Bookmaker</span><span></span></div>
     <div data-rijen></div>
-    <p><button class="knop klein" data-toevoegen>+ Voeg een wedstrijd toe</button>
-       <button class="knop klein" data-terug>↺ Zet alles terug</button></p>
-    <p class="hint">De uitslag kun je hier niet aanpassen: die zat niet in het zegel, want hij was pas na de wedstrijd
-      bekend. Uitslagen controleer je met de 🔍 in de tabel.</p>
-    <p class="hint">Kun je niet gewoon zoeken naar een andere lijst met dezelfde code? Nee: er bestaat praktisch geen
-      andere lijst die precies deze code oplevert. Zoeken met alle computers ter wereld zou langer duren dan het
-      heelal oud is.</p>`;
+    <p><button class="knop klein" data-toevoegen>+ Add a match</button>
+       <button class="knop klein" data-terug>↺ Reset everything</button></p>
+    <p class="hint">You cannot change the score here: it was not part of the seal, because it was only known after the
+      match. Check scores with the 🔍 in the table.</p>
+    <p class="hint">Couldn't you just search for another list with the same code? No: in practice no other list
+      produces exactly this code. Searching with all the computers in the world would take longer than the age of
+      the universe.</p>`;
   const rijen = paneel.querySelector("[data-rijen]");
   const uitkomst = paneel.querySelector("[data-uitkomst]");
 
   async function herbereken() {
     const mijn = ++teller;
     const fp = await vingerafdrukVan(run.manifest, lijst);
-    if (mijn !== teller) return;                     // er is intussen weer iets veranderd
+    if (mijn !== teller) return;                     // something changed again in the meantime
     const past = fp === doel;
     uitkomst.className = "uitkomst " + (past ? "ok" : "bad");
-    uitkomst.innerHTML = `Vingerafdruk van deze lijst: <code>…${fp.slice(-8)}</code><br>
-      Op de blockchain: <code>…${doel.slice(-8)}</code><br>
-      <b>${past ? "✅ Past: dit is precies de lijst die vóór de wedstrijden is verzegeld."
-                : "❌ Past niet: deze lijst is niet wat er verzegeld is. Achteraf aanpassen valt dus altijd op."}</b>`;
+    uitkomst.innerHTML = `Fingerprint of this list: <code>…${fp.slice(-8)}</code><br>
+      On the blockchain: <code>…${doel.slice(-8)}</code><br>
+      <b>${past ? "✅ Match: this is exactly the list that was sealed before the matches."
+                : "❌ No match: this list is not what was sealed. Changing it afterwards is always visible."}</b>`;
   }
 
   function teken() {
@@ -335,13 +392,13 @@ function knoeiProef(run, paneel) {
       const opties = (KEUZES[p.markt] || [[p.selectie, p.selectie]])
         .map(([w, t]) => `<option value="${w}" ${String(p.selectie).toLowerCase() === w ? "selected" : ""}>${t}</option>`).join("");
       return `<div class="krij" data-i="${i}">
-        <input data-v="thuis" value="${esc(p.thuis)}" aria-label="Thuisploeg">
-        <input data-v="uit" value="${esc(p.uit)}" aria-label="Uitploeg">
-        <select data-v="selectie" aria-label="Keuze">${opties}</select>
-        <input data-v="odd" value="${Number(p.odd).toLocaleString("nl-NL", { minimumFractionDigits: 2 })}" inputmode="decimal" aria-label="Odd">
+        <input data-v="thuis" value="${esc(p.thuis)}" aria-label="Home team">
+        <input data-v="uit" value="${esc(p.uit)}" aria-label="Away team">
+        <select data-v="selectie" aria-label="Pick">${opties}</select>
+        <input data-v="odd" value="${odd(p.odd)}" inputmode="decimal" aria-label="Odds">
         <input data-v="bookmaker" value="${esc(p.bookmaker)}" aria-label="Bookmaker">
-        <span class="acties"><button class="knop klein" data-omhoog title="Eén plek omhoog">↑</button>
-          <button class="knop klein" data-weg title="Weghalen">✕</button></span></div>`;
+        <span class="acties"><button class="knop klein" data-omhoog title="Move up">↑</button>
+          <button class="knop klein" data-weg title="Remove">✕</button></span></div>`;
     }).join("");
     herbereken();
   }
@@ -365,7 +422,7 @@ function knoeiProef(run, paneel) {
   paneel.querySelector("[data-toevoegen]").addEventListener("click", () => {
     const voorbeeld = lijst[0] || run.raw[0];
     lijst.push({ ...voorbeeld, thuis: "", uit: "", selectie: "home", markt: "h2h", lijn: null, odd: new Num("2.0"), bookmaker: "",
-                 pick_id: "nieuw-" + nieuweSalt().slice(0, 8), wedstrijd_key: "", salt: nieuweSalt() });
+                 pick_id: "new-" + nieuweSalt().slice(0, 8), wedstrijd_key: "", salt: nieuweSalt() });
     teken();
   });
   paneel.querySelector("[data-terug]").addEventListener("click", () => { lijst = kopie(); teken(); });
@@ -374,7 +431,7 @@ function knoeiProef(run, paneel) {
 
 controleer(bron).then(render).catch((e) => {
   $("banner").className = "banner bad";
-  $("banner").innerHTML = `<span>❌</span><div>Controle kon niet worden uitgevoerd<small>${esc(e.message)}</small></div>`;
+  $("banner").innerHTML = `<span>❌</span><div>The check could not be run<small>${esc(e.message)}</small></div>`;
 });
 </script>
 </body>
