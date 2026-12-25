@@ -1,15 +1,20 @@
 {
   "agent": "bet-agent",
-  "inzet_eur": 100.0,
+  "inzet_eur": 200.0,
   "per_week": [
     {
       "rendement": 0.568,
       "week": "2026-12-11",
       "winst_eur": 56.8
+    },
+    {
+      "rendement": -0.004,
+      "week": "2026-12-18",
+      "winst_eur": -0.4
     }
   ],
-  "picks": 10,
-  "rendement": 0.568,
-  "weken": 1,
-  "winst_eur": 56.8
+  "picks": 20,
+  "rendement": 0.282,
+  "weken": 2,
+  "winst_eur": 56.4
 }

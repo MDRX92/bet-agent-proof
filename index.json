@@ -9,9 +9,15 @@
     },
     {
       "map": "runs/0002_2026-12-18",
-      "resultaten": false,
+      "resultaten": true,
       "run_nr": 2,
       "week": "2026-12-18"
+    },
+    {
+      "map": "runs/0003_2026-12-25",
+      "resultaten": false,
+      "run_nr": 3,
+      "week": "2026-12-25"
     }
   ]
 }

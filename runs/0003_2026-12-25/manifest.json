@@ -1,0 +1,33 @@
+{
+  "aangemaakt_utc": "2026-12-25T07:23:44Z",
+  "aantal_picks": 3,
+  "agent": "bet-agent",
+  "anchor": {
+    "backend": "calldata",
+    "blok": 74965790,
+    "blok_tijd": 1798183533,
+    "chain_id": 8453,
+    "contract": null,
+    "link": "https://basescan.org/tx/0xe8bdc7ace051a5d81c35d399f983f96b14005e72e098c85fd70e7b8a7943b237",
+    "nonce": 2,
+    "publisher": "0x60627fDD6a796B5ab93158c0c83eA182756962Df",
+    "tx": "0xe8bdc7ace051a5d81c35d399f983f96b14005e72e098c85fd70e7b8a7943b237"
+  },
+  "ciphertext_sha256": "54b4130b7cdbd4fee35a323e5c748b553fbfb3ec5c242e3c66f4f6d4c7813d63",
+  "eerste_aftrap_utc": "2026-12-27T11:30:00+00:00",
+  "format": 1,
+  "inzet_per_pick_eur": 10.0,
+  "key_tlock_sha256": "1ef2113ff478dc8efb3045039bcca4b70e7d661ca783e348dc2fcd6cafd74a0e",
+  "methode_hash": "286576f5bbe2eed97b07c1da664752491729ccd3767ff34c4d5cbc5a1d3069bd",
+  "methode_versie": 1,
+  "opmerkingen": [
+    "3 van 10 picks: niet genoeg kandidaten die aan de regels voldeden"
+  ],
+  "picks_root": "59f075388200fd8e79cce454127608e6f9428f709002387d46ba6f06e2c275e8",
+  "publicatie_ronde": 35328287,
+  "publicatie_utc": "2027-01-01T07:23:45Z",
+  "publisher": "0x60627fDD6a796B5ab93158c0c83eA182756962Df",
+  "run_nr": 3,
+  "vorige_run_hash": "6e067f8bd4160db7b5ed2b49eba0624963ff15df837df1278b800707c3b5c3b8",
+  "week": "2026-12-25"
+}
